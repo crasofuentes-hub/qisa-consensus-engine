@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security reporting
+    url: https://github.com/crasofuentes-hub/qisa-consensus-engine/security/policy
+    about: Read the private reporting instructions before disclosing any details.

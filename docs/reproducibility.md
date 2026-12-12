@@ -9,6 +9,7 @@ python -m ruff check .
 python -m ruff format --check .
 python -m pytest -ra --cov=src/qisa --cov-report=term-missing --cov-fail-under=95
 python -m bench.make_results_table
+python -m bench.compare_forecasts
 python benchmarks/bench_adversarial.py
 python tools/export_trace_demo.py
 python tools/verify_trace_json.py tools/_artifacts/trace_demo.json
@@ -19,6 +20,8 @@ python -m hatchling build
 Run the tests under Python 3.11, 3.12 and 3.13 independently. Use `python -m mypy --check-untyped-defs --python-version 3.11 src/qisa` with mypy installed separately. Statement coverage concerns measured Python lines. It excludes the browser, operating system and model providers.
 
 ## Reference data
+
+The [monthly benchmark](comparisons.md) uses a [fixed extract](../bench/data/README.md). Run `python -m bench.compare_forecasts` to regenerate both error columns. The common-month comparison includes only months with a decision from every rule. The test suite checks the normalized CSV digest, method outputs and the entire printed table.
 
 The suite compares all four historical results including every step against `bench/results_scenario_v1.json`. It checks each adversarial row against `bench/adversarial_v1.json`. The runner writes JSON, CSV and Markdown under `benchmarks/_results`. Keep the pinned inputs unchanged during checks. Only the CSV and Markdown paths are configured for hosted artifact upload. No hosted execution is needed for local checks.
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 def test_results_artifact_exists_and_has_expected_keys():
     p = Path("bench/results_scenario_v1.json")
-    assert p.exists(), "Run: python -m bench.run_bench > bench/results_scenario_v1.json"
+    assert p.exists(), "Restore the pinned reference from the reviewed Git revision"
     data = json.loads(p.read_text(encoding="utf-8-sig"))
 
     for k in ["qisa", "single", "weighted_avg", "majority_binned"]:

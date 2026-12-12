@@ -1,0 +1,13 @@
+| case | status | ok | steps | stop_reason | oscillation_rate | trace_hash |
+| --- | --- | --- | --- | --- | --- | --- |
+| choice_conflict_3way | OK | True | 3 | converged | 0.0 | 779eca019f9a26680f842219bb7f48c767f43d26a45915cc928d628a2a0d2831 |
+| numeric_spread | OK | True | 3 | converged | 0.0 | 5062a3a7677846067b3e8b17af037715808de770a8706a5f7398170fbf7603a8 |
+| deadlock_flipflop | NONCONVERGED | True | 64 | max_steps_exceeded | 1.0 | 0949e268596c2adde6b111d34840d5a68113a26d83fbcc7e6cd420b363e1b074 |
+| three_cycle | NONCONVERGED | True | 64 | max_steps_exceeded | 0.0 | b1f9323adb593909f8750dfe6759f0e20e2ddd892607985fa5a0c913d88d9463 |
+| unbounded_drift | NONCONVERGED | True | 64 | max_steps_exceeded | 0.0 | 9e4e0704f82b80742f48d8e8478aa1c34aab54d9f72006c096aae223d3684c90 |
+| decimal_draw | ABSTAINED | True | 2 | no_majority | 0.0 | 24275a5242000d1a5efc8a09db57aa8ff1a5f791f4d711b6d69a7748b609f5dc |
+| split_vote | ABSTAINED | True | 2 | no_majority | 0.0 | 19b55085c449bdac66438c2e9873e2a311dff9aeec09dd85280c375103148244 |
+| coalition | OK | True | 3 | converged | 0.0 | 3e7efe4d00af334cdbbcc5648ac215abce25c041b86f830a60dedb8ee5078529 |
+| outlier | OK | True | 3 | converged | 0.0 | 00a2861da8bcd45daf65ecda29deb57ef44960c9c56d124a3a25958896be3c45 |
+| coherence_veto | ABSTAINED | True | 2 | below_threshold | 0.0 | cb9b82f9f6d1726a5bd24d54071a58d26cde38eb086d8e2a405ef2c59d20b957 |
+| ordinal_deadlock | ABSTAINED | True | 2 | ordinal_tie | 0.0 | 5a12e07759950e2961f286323df3798149820c3eec97a75b35cfa6b4b9f783f2 |

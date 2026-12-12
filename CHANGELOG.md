@@ -6,6 +6,7 @@ The format is based on Keep a Changelog and the project follows Semantic Version
 
 ## [0.3.0] - 2026-12-12
 
+- Publish a tested quick start, a threat model, a scoped convergence proof, contribution guidance and a matched comparison on 120 monthly observations.
 - Recompute every decision and state digest during verification and validate both ends of a trace.
 - Snapshot nested callback data. Add an optional final state for changing terminal transitions.
 - Reject ambiguous JSON, malformed step records and invalid iteration bounds. Older incomplete outputs require recovery.

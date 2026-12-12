@@ -12,6 +12,8 @@ A pure operator takes a state and a step index and returns the next state and a 
 
 For general operators the step budget bounds the number of completed calls. A callback can still block or raise. Observed stability does not guarantee that a step-dependent operator would remain stationary indefinitely.
 
+Read the [fixed-report proof and counterexamples](../docs/convergence.md) for the precise assumptions.
+
 ## Verifiable claims
 
 | Claim | Conditions and evidence |
@@ -26,6 +28,6 @@ For general operators the step budget bounds the number of completed calls. A ca
 
 The [adversarial suite](../bench/adversarial_v1.json) contains four selections, four deliberate abstentions and three non-convergent trajectories stopped at 64 transitions. The two-state cycle has an immediate reversal rate of one. Both drift and the three-state cycle score zero on that metric. A zero reversal rate is insufficient to establish convergence.
 
-These synthetic inputs allow exact regression checks. They provide no estimate of real-world predictive accuracy. An independent trusted digest is needed to distinguish an entire replacement from the original. A bare trace cannot authenticate its author or establish the semantics of a custom transition.
+These synthetic inputs allow exact regression checks. The separate [monthly forecast comparison](../docs/comparisons.md) uses observed values. Confidence matched one individual forecast throughout that period. The comparison found no accuracy gain over that source. The results apply to this single series. An independent trusted digest is needed to distinguish an entire replacement from the original. A bare trace cannot authenticate its author or establish the semantics of a custom transition.
 
 See [reproduction instructions](../docs/reproducibility.md), [aggregation rules](../docs/theory.md) and [the verification boundary](../docs/verification.md). The software is distributed under the MIT license.
