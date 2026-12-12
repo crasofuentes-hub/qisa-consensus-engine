@@ -1,5 +1,7 @@
 # QISA Consensus Engine 0.3.0
 
+**Unreleased source revision.** The [build review guide](docs/supply-chain.md) tracks verification and external publication separately.
+
 The 0.3 line keeps the Python operator and historical four-method benchmark from 0.2.4. It adds separately checked payloads, explicit terminal witnesses for changing final steps, replayable numeric reports, a local browser interface and offline audit commands. Input validation now rejects duplicated keys, invalid hashes, non-object payloads and non-contiguous or non-integer steps.
 
 ## Decision tools

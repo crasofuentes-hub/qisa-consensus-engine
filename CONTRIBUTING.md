@@ -7,12 +7,16 @@ Start with a small case someone else can reproduce. Describe the expected decisi
 Use Python 3.11 or newer in a fresh virtual environment. Activate it as described in the [installation instructions](README.md#installation), then run the following from the repository root.
 
 ```sh
-python -m pip install -r uv-dev.lock
+python -m pip install --only-binary=:all: --require-hashes -r uv-dev.lock
 python -m pip install --no-build-isolation --no-deps -e .
 python -m ruff check .
 python -m ruff format --check .
+python -m mypy --strict src/qisa
+python tools/build_sbom.py --check
 python -m pytest -ra --cov=src/qisa --cov-report=term-missing --cov-fail-under=95
 ```
+
+Run `python -m pre_commit run --all-files` to run the four local hooks. To opt in to automatic local checks, use `python -m pre_commit install` in your own clone with the environment active. The hooks use its tools. If you change package files, review the contents and refresh the [inventory](docs/supply-chain.md) with `python tools/build_sbom.py`.
 
 See [reproduction instructions](docs/reproducibility.md) for type checks, cross-version testing, connector checks and optional browser validation. Record what you actually ran, including any skipped environments.
 

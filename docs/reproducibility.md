@@ -1,12 +1,29 @@
 # Local validation
 
+## Compare a reviewed commit
+
+Start from a clean clone. Review the source and record the full commit ID with `git rev-parse HEAD`. In a fresh virtual environment, run the commands below from the repository root. Git must be on PATH. This check does not require an installed copy of QISA.
+
+```sh
+python -m pip install --only-binary=:all: --require-hashes -r uv-dev.lock
+python tools/verify_checkout.py --output qisa-check.json
+```
+
+The [verification script](../tools/verify_checkout.py) checks the tracked working tree for pending changes and tests only files from the Git commit. It builds the wheel, source distribution and portable app in two temporary directories, checks the [inventory](supply-chain.md) against both wheels and compares hashes. It runs Ruff, strict mypy and pytest on one export. A failed check or skipped test prevents receipt creation. Untracked files do not enter the exports. Use a new output path for each interpreter.
+
+Compare the commit and tree first, then Python and tool versions, lock hash, coverage, test counts and artifact hashes. A discrepancy needs investigation. Equal local builds do not establish authorship or an independent review. The receipt excludes hosted CI, Docker, browser and Node.js checks. Share it alongside your own observations after reviewing its contents.
+
+## Run individual checks
+
 From the repository root, create a fresh virtual environment, activate it and run these commands. The development lock is a pip requirements file.
 
 ```sh
-python -m pip install -r uv-dev.lock
+python -m pip install --only-binary=:all: --require-hashes -r uv-dev.lock
 python -m pip install --no-build-isolation --no-deps -e .
 python -m ruff check .
 python -m ruff format --check .
+python -m mypy --strict src/qisa
+python tools/build_sbom.py --check
 python -m pytest -ra --cov=src/qisa --cov-report=term-missing --cov-fail-under=95
 python -m bench.make_results_table
 python -m bench.compare_forecasts
@@ -17,7 +34,7 @@ python tools/build_portable.py
 python -m hatchling build
 ```
 
-Run the tests under Python 3.11, 3.12 and 3.13 independently. Use `python -m mypy --check-untyped-defs --python-version 3.11 src/qisa` with mypy installed separately. Statement coverage concerns measured Python lines. It excludes the browser, operating system and model providers.
+Run the tests under Python 3.11, 3.12 and 3.13 independently. Mypy checks the package in strict mode with Python 3.11 as its language target. Statement coverage concerns measured Python lines. It excludes the browser, operating system and model providers.
 
 ## Reference data
 

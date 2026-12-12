@@ -16,7 +16,7 @@ def make_perspective_operator(
     key: str,
     state_field: str = "x",
     proposal_field: str = "x_target",
-):
+) -> ConsensusOperator:
     """
     Build a deterministic ConsensusOperator for run_fixpoint.
     - perspectives are evaluated in deterministic order by perspective_id (stable)
@@ -24,13 +24,13 @@ def make_perspective_operator(
     - new_state updates `state_field` toward proposal_field
     """
 
-    def _sorted_perspectives():
+    def _sorted_perspectives() -> list[Perspective]:
         def pid(p: Perspective) -> str:
             return getattr(p, "perspective_id", getattr(p, "__name__", type(p).__qualname__))
 
         return sorted(list(perspectives), key=pid)
 
-    def operator(state: Mapping[str, Any], step: int):
+    def operator(state: Mapping[str, Any], step: int) -> tuple[dict[str, Any], dict[str, Any]]:
         ops = []
         for p in _sorted_perspectives():
             o = p(state, step)
@@ -75,7 +75,7 @@ def make_policy_operator(
     ballots = deepcopy(dict(rankings)) if rankings is not None else None
     floor = number(min_coherence, 0, 1)
 
-    def operator(state: Mapping[str, Any], step: int) -> tuple[dict, dict]:
+    def operator(state: Mapping[str, Any], step: int) -> tuple[dict[str, Any], dict[str, Any]]:
         opinions = [source(deepcopy(state), step) for source in sources]
         outcome = aggregate(opinions, method=method, min_coherence=floor, rankings=ballots)
         next_state = dict(state)

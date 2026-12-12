@@ -1,0 +1,289 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "bom-ref": "pkg:pypi/qisa-consensus-engine@0.3.0",
+      "name": "qisa-consensus-engine",
+      "version": "0.3.0",
+      "purl": "pkg:pypi/qisa-consensus-engine@0.3.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": "qisa/__init__.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3a79afc7cdef65d01408ac0e5c973a4d37c556a4c93edb35f217795b33143c52"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/__main__.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/access.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d0c0e7da0fa68c6cca6c75d2738cedc709eeb7b30a7c68bf19e3580576e9c778"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/adapters.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "db885cb28f62e13c2172a76a8602d274ab50744baeacbebbb8b83fcc4f1c7580"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/agents.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "aa58b7945bc4bd7002d02aa809c10ef5f778a055dc8f867263f336111672a6f7"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/aggregation.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3ada178960a81396214d0958d11e9637fed8f72c46046734d10182b6cd8315b6"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/cli.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2b8cad43fca60efdae058bf0c0d9c4af92d8dfc9410e85161290e9d7ba90e9ff"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/consensus.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c80e82515e47388eb908bcd1ed8088c610c8161a4b3c33d8fe516fe49552fb55"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/engine.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d9f50c8882b40564d856e6b1d61d9d282d10d16bb29abe94124a7a21d1786cd1"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/errors.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "6ecf7266a95ee467f30a17c2421752b551b94db782c56042d5f1f04d505bb0ac"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/fixpoint.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c71a840c51b50cd5f1cc11e9af2fedac4c08b11a3f67b0b8ef6ec5f204800e31"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/metrics.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "433b8f1f06ececaf372f07fc559848345566f267aa98b0638eadcfe07c9884bf"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/openapi.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c2ec3c2f8438837e771cbdb837143ceac2eb5c6f5d7a238d98ca9219a37e2900"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/operators.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "4e51fcbbe95684a1dc65ae67a72acee1a181ca1660f633780fff68a3b18838ac"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/perspectives.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "518dff75b6113b1c26f7a0ac19d0c3d496c23f432a2907612b4eb672a51f747d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/profiles.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "72a576581ecc390899ced2f19f34d1dfc7ec0722a3820cd1ca38d69b31ddd633"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/py.typed",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/quality.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "519df6311bd5964eeb10091e931b0eb2a31de6b252534838b03733ac689f346a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/reports.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e8bdb747b04cc08454d076bfaf02b27144cfd703aeb4ab8e13f3810121861c46"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/server.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "de1b9b075c4c2acaed021620e3525f5fb738bec0158a603f8a3d0468d0666f64"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/tolerance.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a41b74a7c061559b2e320e42589051d2806ec1e0087b1102a1f99deedace1594"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/traces.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "bad8422b005a406845d55ea4c648bc2c84eda466ae53454f8863e5df6459fe28"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/types.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a28707f931b2604e49f26639811fdfcb5f7349a81c7b785b5fd5d01e3b6564bc"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/web/app.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c9c6a9466e967c677f8fd33c1c10f899e0c84ecb1330b24296be4906c8e24d0d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/web/index.html",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cfb923e3932db52663375efd0690fe1fc3934bc604e2461cb106ed8bf2add398"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "qisa/web/style.css",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "92bb0ad02dff005fa960a804e8dd18324416241fabe10d899eb4f873f46bb254"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": [
+    {
+      "ref": "pkg:pypi/qisa-consensus-engine@0.3.0",
+      "dependsOn": []
+    }
+  ]
+}

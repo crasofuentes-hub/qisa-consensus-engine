@@ -43,7 +43,7 @@ def canonical_json_bytes(payload: Any) -> bytes:
 def strict_loads(data: str | bytes) -> Any:
     """Reject ambiguous keys, non-finite numbers, and invalid Unicode."""
 
-    def unique(pairs):
+    def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         result = dict(pairs)
         if len(pairs) != len(result):
             raise ValueError("Duplicate JSON key")
@@ -75,8 +75,8 @@ def hash_step(*, step: int, state_hash: str, decision_hash: str, prev_step_hash:
     )
 
 
-def trace_to_json(trace: Trace) -> dict:
-    data = _to_jsonable(trace)
+def trace_to_json(trace: Trace) -> dict[str, Any]:
+    data: dict[str, Any] = _to_jsonable(trace)
     if trace.final_state is None:
         del data["final_state"]
     return data

@@ -1,28 +1,27 @@
-FROM python:3.11-slim
+# Python 3.11.18. Keep the multi-platform manifest pinned on review.
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS base
 
-# Reproducibilidad / ruido mínimo
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-
 WORKDIR /app
 
-# deps del sistema mínimos
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-  && rm -rf /var/lib/apt/lists/*
-
-# Instala tooling Python (ruff/pytest/coverage/uv opcional)
-RUN python -m pip install -U pip setuptools wheel \
- && python -m pip install -U ruff pytest coverage hypothesis
-
-# Copia repo
+FROM base AS build
+COPY uv-dev.lock ./
+RUN python -m pip install --no-cache-dir --no-compile --only-binary=:all: --require-hashes -r uv-dev.lock
 COPY . .
+RUN python -m hatchling build -t wheel
 
-# Instala tu paquete en modo editable (src/)
-RUN python -m pip install -e ".[dev]"
+# For offline CLI use. Build explicitly with --target runtime.
+FROM base AS runtime
+COPY --from=build /app/dist/*.whl /tmp/
+RUN python -m pip install --no-index --no-deps --no-compile /tmp/*.whl && rm /tmp/*.whl
+USER 65532:65532
+ENTRYPOINT ["python", "-I", "-m", "qisa"]
+CMD ["--version"]
 
-# Default: gates (igual que CI)
+# Preserve the original test image and shell override as the default target.
+FROM build AS dev
+RUN python -m pip install --no-index --no-deps --no-compile dist/*.whl
 CMD python -m ruff format --check . && \
     python -m ruff check . && \
-    python -m pytest -q && \
-    python -m coverage run --source=src -m pytest -q && \
-    python -m coverage report -m --fail-under=95
+    python -m mypy --strict src/qisa && \
+    python -m pytest -ra --cov=src/qisa --cov-report=term-missing --cov-fail-under=95

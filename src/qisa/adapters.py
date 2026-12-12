@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
-from typing import Mapping
+from typing import Any, Mapping
 
 from .profiles import Domain, make_perspective
 from .perspectives import Opinion
@@ -46,7 +46,7 @@ def evaluate_responses(
     domain: Domain = "numeric",
     method: str = "confidence",
     min_coherence: float = 0,
-) -> dict:
+) -> dict[str, Any]:
     """Capture one prompt and a named set of answers, then run a replayable decision."""
     if not 2 <= len(responses) <= 32 or method not in ("confidence", "weighted_majority", "median"):
         raise ValueError("Expected 2 to 32 responses and a numeric method")

@@ -1,0 +1,5 @@
+# The runtime file inventory uses the same bytes on each checkout.
+src/qisa/** text eol=lf
+sbom/*.json text eol=lf
+uv-dev.lock text eol=lf
+uv.lock text eol=lf

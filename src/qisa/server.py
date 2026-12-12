@@ -27,15 +27,17 @@ class LocalServer(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     server: LocalServer
 
-    def setup(self):
+    def setup(self) -> None:
         super().setup()
         self.connection.settimeout(10)
 
-    def log_message(self, *args):
+    def log_message(self, *args: object) -> None:
         # Keep case names and request data out of logs.
         pass
 
-    def _reply(self, status, data, media="application/json", *, retry=0):
+    def _reply(
+        self, status: int, data: object, media: str = "application/json", *, retry: int = 0
+    ) -> None:
         body = data if isinstance(data, bytes) else json.dumps(data, allow_nan=False).encode()
         self.send_response(status)
         if status == 401:
@@ -55,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _allowed(self):
+    def _allowed(self) -> bool:
         host = f"127.0.0.1:{self.server.server_port}"
         return (
             self.headers.get_all("Host") == [host]
@@ -63,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
             and self.headers.get("Sec-Fetch-Site") not in ("cross-site", "same-site")
         )
 
-    def _admit(self):
+    def _admit(self) -> bool:
         if not self._allowed():
             self._reply(403, {"error": "LOCAL_ONLY"})
             return False
@@ -78,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    def do_GET(self):
+    def do_GET(self) -> None:
         if not self._admit():
             return
         if self.path == "/openapi.json":
@@ -90,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
         name, media = _ASSETS[self.path]
         self._reply(200, files("qisa").joinpath("web", name).read_bytes(), media)
 
-    def do_POST(self):
+    def do_POST(self) -> None:
         if not self._admit():
             return
         if self.path not in ("/api/v1/run", "/api/v1/verify", "/api/v1/replay"):
@@ -125,7 +127,9 @@ class Handler(BaseHTTPRequestHandler):
         self._reply(200, result)
 
 
-def local_server(port=0, *, user=None, password=None, per_minute=120):
+def local_server(
+    port: int = 0, *, user: str | None = None, password: str | None = None, per_minute: int = 120
+) -> LocalServer:
     if not 0 <= port <= 65535:
         raise ValueError("Invalid port")
     access = Access(user, password, per_minute)
@@ -134,7 +138,7 @@ def local_server(port=0, *, user=None, password=None, per_minute=120):
     return server
 
 
-def serve_local(port, open_browser):
+def serve_local(port: int, open_browser: bool) -> None:
     with local_server(
         port,
         user=os.environ.get("QISA_BASIC_USER"),

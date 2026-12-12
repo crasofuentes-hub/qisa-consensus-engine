@@ -25,4 +25,6 @@ Use a known interpreter, a reviewed QISA build and a separately protected digest
 
 The format has no signature, confidentiality or proof of author identity. A prompt digest can disclose a guessable prompt. Remove sensitive inputs before creating shareable examples. The loopback service has optional Basic authentication and process-local rate limits. Keep it on a trusted machine. Use the CLI for offline review and keep model credentials outside exported cases.
 
+The [audit counterexamples](../tests/test_audit_properties.py) demonstrate how a replacement can verify under its own new reference, a late change can escape a finite stability check and a high-confidence proposal can miss its target.
+
 See [serialization and migration](verification.md), [trace tests](../tests/test_integrity_v1.py), [report checks](../tests/test_reports_v1.py) and [private reporting](../SECURITY.md).

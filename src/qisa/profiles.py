@@ -1,6 +1,6 @@
 """Bounded profiles for fixed, externally supplied values."""
 
-from typing import Literal, cast
+from typing import Any, Literal, Mapping, cast
 from .aggregation import number
 from .perspectives import Opinion, Perspective
 
@@ -27,7 +27,7 @@ def make_perspective(
         raise ValueError("Expected a whole number of available slots")
     weight = number(confidence, 0, 1)
 
-    def fixed(state, step):
+    def fixed(state: Mapping[str, Any], step: int) -> Opinion:
         return Opinion(name, {"x_target": value}, weight, domain)
 
     setattr(fixed, "perspective_id", name)

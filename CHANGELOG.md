@@ -4,7 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog and the project follows Semantic Versioning (major.minor.patch) as an operational convention.
 
-## [0.3.0] - 2026-12-12
+## [0.3.0] - Unreleased
+
+- Add a clean-checkout verifier, two-build comparison, CycloneDX wheel inventory, hash-locked development tools, local pre-commit checks and strict package typing.
+- Test idempotence for all four fixed policies, canonical SHA-256 bytes, independent fixture recomputation and counterexamples to overbroad trust claims.
 
 - Publish a tested quick start, a threat model, a scoped convergence proof, contribution guidance and a matched comparison on 120 monthly observations.
 - Recompute every decision and state digest during verification and validate both ends of a trace.

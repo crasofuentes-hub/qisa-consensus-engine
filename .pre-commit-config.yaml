@@ -1,0 +1,28 @@
+minimum_pre_commit_version: "4.0.0"
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: python -m ruff check .
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: ruff-format
+        name: Ruff format check
+        entry: python -m ruff format --check .
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: mypy
+        name: Strict types for QISA
+        entry: python -m mypy --strict src/qisa
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: qisa-tests
+        name: QISA tests and statement coverage
+        entry: python -m pytest --cov=src/qisa --cov-report=term-missing --cov-fail-under=95
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -99,7 +99,7 @@ def test_provider_capture():
         request({"A": model, " a ": model})
     for bad in ["x" * 4097, "{}", '{"name":"a"}', '{"confidence":true,"value":false}']:
         with pytest.raises(ValueError):
-            request({"a": lambda _: bad, "b": model})
+            request({"a": lambda _, value=bad: value, "b": model})
     assert len(called) == 2
 
 

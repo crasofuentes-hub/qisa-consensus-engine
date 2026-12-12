@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from math import fsum, isfinite
 from statistics import median
-from typing import Any
+from typing import Any, Mapping
 
 from .aggregation import aggregate, number
 from .consensus import choose_consensus
@@ -28,13 +28,13 @@ def _label(value: Any, limit: int) -> str:
     return value.strip()
 
 
-def _number(value: Any, low=-1e9, high=1e9) -> float:
+def _number(value: Any, low: float = -1e9, high: float = 1e9) -> float:
     if type(value) not in (int, float) or not low <= value <= high or not isfinite(value):
         raise ValueError(f"Expected a finite number between {low:g} and {high:g}")
     return float(value)
 
 
-def _case(case: dict) -> dict:
+def _case(case: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(case, dict) or set(case) != {"title", "unit", "initial", "proposals"}:
         raise ValueError("Expected title, unit, initial and proposals")
     rows = case["proposals"]
@@ -66,7 +66,7 @@ def _case(case: dict) -> dict:
     }
 
 
-def run_case(case: dict) -> dict:
+def run_case(case: dict[str, Any]) -> dict[str, Any]:
     """Keep report/1 for legacy cases. Explicit policies produce report/2."""
     if isinstance(case, dict) and "policy" in case:
         return _policy_report(case)
@@ -82,7 +82,7 @@ def run_case(case: dict) -> dict:
         o.confidence for o in opinions
     )
 
-    def transition(state, step):
+    def transition(state: Mapping[str, Any], step: int) -> tuple[dict[str, Any], dict[str, Any]]:
         return {"x": value}, {
             "chosen": selected.name,
             "proposal": {"x_target": value},
@@ -115,7 +115,7 @@ def run_case(case: dict) -> dict:
     return {**report, "digest": sha256_hex(report)}
 
 
-def verify_document(data: Any, expected: str | None = None) -> dict:
+def verify_document(data: Any, expected: str | None = None) -> dict[str, Any]:
     """Check a bare trace or reproduce a complete report from its captured inputs."""
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
@@ -147,7 +147,7 @@ def verify_document(data: Any, expected: str | None = None) -> dict:
     }
 
 
-def _policy_report(data: dict) -> dict:
+def _policy_report(data: dict[str, Any]) -> dict[str, Any]:
     case = _case({k: v for k, v in data.items() if k != "policy"})
     policy = data["policy"]
     if (
@@ -205,7 +205,7 @@ def _policy_report(data: dict) -> dict:
     choice = outcome.source or method
     case_hash = sha256_hex(case)
 
-    def transition(state, step):
+    def transition(state: Mapping[str, Any], step: int) -> tuple[dict[str, Any], dict[str, Any]]:
         value = state["x"] if outcome.abstained else outcome.value
         return {"x": value}, {
             "chosen": choice,

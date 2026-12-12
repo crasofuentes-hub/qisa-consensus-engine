@@ -7,7 +7,7 @@
 
 **QISA combines numeric proposals and ranked preferences into a decision you can replay offline.** Choose a voting rule and inspect every step. If the proposals fail your threshold, QISA can abstain. Verify a saved report against a digest you kept separately.
 
-**Version status** · This checkout contains **0.3.0**. The published software on [GitHub Releases](https://github.com/crasofuentes-hub/qisa-consensus-engine/releases/tag/v0.2.4) and [PyPI](https://pypi.org/project/qisa-consensus-engine/0.2.4/) is **0.2.4**. Install from this checkout for the examples below. See the [release checklist](docs/quality_bar.md).
+**Release status** · **0.3.0** is an unreleased source revision. The published software on [GitHub Releases](https://github.com/crasofuentes-hub/qisa-consensus-engine/releases/tag/v0.2.4) and [PyPI](https://pypi.org/project/qisa-consensus-engine/0.2.4/) is **0.2.4**. Install from this checkout for the examples below. See the [release checklist](docs/quality_bar.md).
 
 ## Why QISA
 
@@ -17,7 +17,7 @@ Suppose three teams estimate a delivery at 12, 14 and 18 days. The median gives 
 |---|---|---|
 | Determinism | Identical inputs, settings and pure operators reproduce the step chain | [Property tests](tests/test_property_determinism.py) |
 | Bounded iteration | Fixed reports stabilize in at most three transitions. Custom operators have a step budget | [Proof and counterexamples](docs/convergence.md) |
-| Idempotence | A stationary fixed point preserves the output. The trace also depends on the path taken | [Restart tests](tests/test_idempotence.py) |
+| Idempotence | A stationary fixed point preserves the output. The trace also depends on the path taken | [Generated restart cases for all four rules](tests/test_audit_properties.py) |
 | Tamper evidence | Verification recomputes state and decision hashes, checks links and validates both endpoints | [Integrity tests](tests/test_integrity_v1.py) |
 
 The core runs on the Python standard library. It uses no random sampling or network calls. “Quantum-Inspired System of AI Consensus” is the historical expansion of QISA. The implementation uses classical arithmetic, voting rules and SHA-256. It requires no quantum hardware.
@@ -35,7 +35,8 @@ python -m venv .venv
 Activate the environment with `source .venv/bin/activate` on macOS or Linux, or `./.venv/Scripts/Activate.ps1` in Windows PowerShell. Then install the package.
 
 ```sh
-python -m pip install -e ".[dev]"
+python -m pip install --only-binary=:all: --require-hashes -r uv-dev.lock
+python -m pip install --no-build-isolation --no-deps -e .
 python -m qisa --version
 ```
 
@@ -140,7 +141,15 @@ Weighted majority made 46 forecasts and abstained on 74. On the same 46 months, 
 
 ## Validation
 
-The [local Linux checks](docs/quality_bar.md) measured **100% Python statement coverage** against a **95% minimum** on Python 3.11, 3.12 and 3.13. The local badge reports this snapshot. [GitHub Actions](https://github.com/crasofuentes-hub/qisa-consensus-engine/actions) and [Codecov](https://codecov.io/gh/crasofuentes-hub/qisa-consensus-engine) track hosted results separately. This revision has no hosted CI result.
+Verify a reviewed commit from a clean Git checkout with the development tools installed. Choose a new output file.
+
+```sh
+python tools/verify_checkout.py --output qisa-check.json
+```
+
+The [verifier](tools/verify_checkout.py) exports the committed files twice, compares build hashes, checks the [wheel inventory](sbom/qisa.cdx.json) and runs Ruff, strict mypy and pytest. Its unsigned JSON receipt identifies the commit, Python version, measurements and artifacts. See [how to repeat and compare checks](docs/reproducibility.md) and [how the build is pinned](docs/supply-chain.md).
+
+The [local Linux checks](docs/quality_bar.md) passed **140 tests** and measured **100% Python statement coverage** against a **95% minimum** on Python 3.11, 3.12 and 3.13. The local badge reports this snapshot. [GitHub Actions](https://github.com/crasofuentes-hub/qisa-consensus-engine/actions) and [Codecov](https://codecov.io/gh/crasofuentes-hub/qisa-consensus-engine) track hosted results separately. This revision has no hosted CI result.
 
 ## Project layout
 
@@ -158,7 +167,7 @@ The [local Linux checks](docs/quality_bar.md) measured **100% Python statement c
 
 - An attacker who can replace both the report and the trusted reference can produce a consistent replacement. See the [threat model](docs/threat-model.md).
 - A step limit bounds completed transitions. Custom callbacks can block, cycle or depend on hidden state.
-- Confidence comes from the caller. Coherence depends on the unit. Replay establishes reproducibility and leaves the accuracy of the original proposals open.
+- Confidence comes from the caller. In a [counterexample](tests/test_audit_properties.py), a proposal with confidence 1 wins and misses the target by four days. Replay still succeeds. Validate sources and units separately.
 
 ## Citing
 
@@ -167,6 +176,8 @@ Use [CITATION.cff](CITATION.cff) with the exact commit you evaluated. The linked
 [![Zenodo DOI for the earlier archive](https://zenodo.org/badge/DOI/10.5281/zenodo.18621181.svg)](https://doi.org/10.5281/zenodo.18621181)
 
 ## Contributing and security
+
+Oscar Fuentes Fernández maintains QISA. Independent reproductions are welcome. A useful review includes the exact commit, operating system, Python version, receipt and any discrepancies. Omit private inputs and credentials.
 
 Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [security policy](SECURITY.md) and [changelog](CHANGELOG.md).
 

@@ -6,13 +6,15 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from collections.abc import Iterable
+from typing import Any
 
 from . import __version__
 from .reports import LIMIT, run_case, verify_document
 from .traces import strict_loads
 
 
-def read_document(path: Path):
+def read_document(path: Path) -> Any:
     if path == Path("-"):
         data = sys.stdin.buffer.read(LIMIT + 1)
     else:
@@ -23,7 +25,7 @@ def read_document(path: Path):
     return strict_loads(data)
 
 
-def main(argv=None) -> int:
+def main(argv: Iterable[str | Path] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="qisa")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)

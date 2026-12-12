@@ -1,6 +1,7 @@
 """Opt-in bridge for caller-owned local models, SDK clients or saved answers."""
 
 from collections.abc import Callable, Mapping
+from typing import Any
 
 from .reports import _label, _number, run_case
 from .traces import strict_loads
@@ -8,7 +9,7 @@ from .traces import strict_loads
 
 def collect_case(
     *, title: str, unit: str, initial: float, providers: Mapping[str, Callable[[str], str]]
-) -> dict:
+) -> dict[str, Any]:
     """Request each answer once. Fail closed on missing or malformed data.
 
     A provider accepts a prompt and returns a JSON string. The caller controls

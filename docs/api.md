@@ -40,10 +40,16 @@ Pass the original text to verify and replay. JSON stringification in another lan
 from qisa import make_policy_operator, run_fixpoint
 from qisa.profiles import make_perspective
 
-sources = [make_perspective("A", 70, 0.8, domain="scoring"),
-           make_perspective("B", 80, 0.6, domain="scoring")]
-result = run_fixpoint(run_id="sample", initial_state={"x": 0},
-                      operator=make_policy_operator(sources, method="median"), target=78)
+sources = [
+    make_perspective("A", 70, 0.8, domain="scoring"),
+    make_perspective("B", 80, 0.6, domain="scoring"),
+]
+result = run_fixpoint(
+    run_id="sample",
+    initial_state={"x": 0},
+    operator=make_policy_operator(sources, method="median"),
+    target=78,
+)
 assert result.final_state["x"] == 75
 assert result.quality_metrics["distance_to_target"] == 3
 ```
@@ -55,10 +61,13 @@ from qisa.adapters import evaluate_responses
 from qisa.reports import verify_document
 
 report = evaluate_responses(
-    title="Delivery risk", unit="fraction", initial=0, domain="risk", method="median",
+    title="Delivery risk",
+    unit="fraction",
+    initial=0,
+    domain="risk",
+    method="median",
     prompt="Estimate late delivery risk",
-    responses={"A": '{"value":0.2,"confidence":0.8}',
-               "B": '{"value":0.4,"confidence":0.6}'},
+    responses={"A": '{"value":0.2,"confidence":0.8}', "B": '{"value":0.4,"confidence":0.6}'},
 )
 assert verify_document(report)["replayed"]
 ```
