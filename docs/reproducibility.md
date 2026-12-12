@@ -1,77 +1,25 @@
-# Reproducibility (Auditor-Grade)
+# Local validation
 
-This repository is designed so that a third party can reproduce and verify:
-- deterministic consensus execution,
-- tamper-evident trace integrity, and
-- benchmark artifacts and comparison outputs.
+From the repository root, create a fresh virtual environment, activate it and run these commands. The development lock is a pip requirements file.
 
-## 1) Environment
-Supported:
-- Python 3.11+ (CI runs 3.11 and 3.12)
-- Windows and Linux
-
-## 2) Install (editable + dev)
-From the repository root:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .\.venv\Scripts\Activate.ps1
-python -m pip install -U pip
-python -m pip install -e ".[dev]"
-```
-
-## 3) Determinism gates (must pass)
-Run the full quality gate:
-
-```bash
+```sh
+python -m pip install -r uv-dev.lock
+python -m pip install --no-build-isolation --no-deps -e .
 python -m ruff check .
-python -m ruff format .
-python -m pytest
-```
-
-Expected:
-- all tests pass (convergence, idempotence, trace hashing, trace verification, benchmark artifact schema)
-
-## 4) Audit demo (trace export + verification)
-Run:
-
-```bash
-python examples/audit_demo.py
-```
-
-Expected:
-- JSON trace printed to stdout
-- verification succeeds (no tampering detected)
-
-## 5) Benchmarks (pinned artifact)
-This repo includes a pinned benchmark artifact:
-- `bench/results_scenario_v1.json`
-
-It is validated by:
-- `tests/test_bench_artifact.py`
-
-Optional regeneration (should reproduce the same schema and be consistent with deterministic behavior):
-
-```bash
-python -m bench.run_bench > bench/results_scenario_v1.json
-```
-
-Note:
-- When regenerating on Windows, ensure the output is UTF-8 **without BOM**.
-
-## 6) Comparison table (generated from artifacts)
-Generate:
-
-```bash
+python -m ruff format --check .
+python -m pytest -ra --cov=src/qisa --cov-report=term-missing --cov-fail-under=95
 python -m bench.make_results_table
+python benchmarks/bench_adversarial.py
+python tools/export_trace_demo.py
+python tools/verify_trace_json.py tools/_artifacts/trace_demo.json
+python tools/build_portable.py
+python -m hatchling build
 ```
 
-Expected:
-- a Markdown table printed to stdout with method rows and trace hashes
+The optional type check uses `python -m mypy --check-untyped-defs --python-version 3.11 src/qisa` with mypy installed separately. Statement coverage concerns measured Python lines. It excludes the browser, operating system and model providers.
 
-## 7) What counts as “reproduced”
-A run is considered reproduced when:
-- `python -m pytest` passes, and
-- trace verification passes on an exported trace, and
-- pinned artifact exists and matches expected schema keys.
+The regression test compares all four reference results including every step. The stress script exercises equal-confidence proposals, a true two-state cycle and widely spaced proposals. A cycle stopped after 64 steps must be reported as NONCONVERGED. Elapsed time and memory are observations and can vary.
 
+Use the browser to change a proposal, recalculate, switch methods, download a report and load it with an independent digest. Check that an edited report fails. Inspect both the narrow and wide layouts and print a Letter page. Repeat on a native Windows installation before distribution there.
+
+For optional browser automation install Playwright and its Chromium browser in a separate test environment. Start the workbench, then run `python tools/check_workbench.py http://127.0.0.1:8765/` with the port printed by the server. QISA_CHROMIUM can select an installed Chromium binary. The script writes a fresh local test folder with the desktop and mobile views, downloaded JSON and printed PDF.

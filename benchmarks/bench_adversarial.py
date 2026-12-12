@@ -4,122 +4,53 @@ import csv
 import time
 import tracemalloc
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
+
+from qisa import ConsensusConfig, Opinion, run_fixpoint, verify_trace
+from qisa.consensus import choose_consensus
 
 
-def _load_export_demo_module() -> Any:
-    demo_path = Path(__file__).resolve().parents[1] / "tools" / "export_trace_demo.py"
-    if not demo_path.exists():
-        raise FileNotFoundError(f"Missing: {demo_path}")
+def _transition(state, step):
+    if state["case"] == "deadlock_flipflop":
+        value = 1 - state["x"]
+        return {**state, "x": value}, {"choice": "flip", "x_target": value}
 
-    import importlib.util  # noqa: PLC0415
-
-    spec = importlib.util.spec_from_file_location("_qisa_export_trace_demo", demo_path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Failed to create import spec for export_trace_demo.py")
-
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def _trace_hash_from_result(res: Any) -> str:
-    if hasattr(res, "trace_hash") and isinstance(res.trace_hash, str):
-        return res.trace_hash
-    if hasattr(res, "trace") and hasattr(res.trace, "trace_hash"):
-        return str(res.trace.trace_hash)
-    return ""
-
-
-def _steps_from_result(res: Any) -> int | None:
-    if hasattr(res, "steps") and isinstance(res.steps, int):
-        return res.steps
-    if hasattr(res, "trace") and hasattr(res.trace, "records"):
-        try:
-            return len(res.trace.records)
-        except Exception:
-            return None
-    return None
-
-
-def _stop_reason_from_result(res: Any) -> str:
-    for k in ("stop_reason", "reason", "status"):
-        if hasattr(res, k):
-            v = getattr(res, k)
-            if isinstance(v, str):
-                return v
-    return ""
+    targets = (1, 2, 3) if state["case"] == "choice_conflict_3way" else (-1e9, 1, 1e9)
+    opinions = [Opinion(name, {"x_target": value}, 0.75) for name, value in zip("ABC", targets)]
+    selection = choose_consensus(opinions, key="x_target")
+    return {**state, "x": selection.decision["x_target"]}, {
+        "choice": selection.chosen_perspective_id,
+        "coherence": selection.coherence,
+    }
 
 
 def run_case(case_name: str) -> dict[str, Any]:
-    # Importa QISA core
-    from qisa.engine import run_fixpoint  # noqa: PLC0415
-    import qisa.engine as eng  # noqa: PLC0415
-    from qisa.types import ConsensusConfig  # noqa: PLC0415
-
-    # Cargamos el demo que YA es estable (export/verify)
-    demo = _load_export_demo_module()
-
-    if not hasattr(demo, "op"):
-        raise RuntimeError(
-            "tools/export_trace_demo.py no expone 'op'. "
-            f"Símbolos: {sorted([x for x in dir(demo) if not x.startswith('_')])}"
-        )
-
-    operator = getattr(demo, "op")
-
-    # Initial state mínimo. (Si tu op requiere otras keys, el error saldrá explícito en 'error')
-    initial_state: Mapping[str, Any] = {
-        "case": case_name,
-        "x": 0,
-        "choice": "A",
-        "toggle": False,
-        "values": [1, 2, 3],
-    }
-
-    # Config adversarial (límite pequeño para detectar loops rápido)
-    # Si tu ConsensusConfig no tiene max_steps, el error quedará reportado en CSV.
-    cfg = ConsensusConfig(max_steps=64)
-
-    status = "OK"
-    ok = False
-    steps: int | None = None
-    stop_reason = ""
-    trace_hash = ""
-    error = ""
-
+    status, ok, error = "OK", False, ""
+    steps, stop_reason, trace_hash = 0, "", ""
     t0 = time.perf_counter()
     tracemalloc.start()
-
     try:
         res = run_fixpoint(
-            run_id=case_name, initial_state=initial_state, operator=operator, config=cfg
+            run_id=case_name,
+            initial_state={"case": case_name, "x": 0},
+            operator=_transition,
+            config=ConsensusConfig(max_steps=64),
         )
-
-        status = "OK"
-        ok = True
-
-        trace_hash = _trace_hash_from_result(res)
-        steps = _steps_from_result(res)
-        stop_reason = _stop_reason_from_result(res)
-
-        if hasattr(res, "converged") and isinstance(res.converged, bool):
-            ok = res.converged
-        if hasattr(res, "ok") and isinstance(res.ok, bool):
-            ok = res.ok
-
-    except getattr(eng, "NonConvergentError", Exception) as e:
-        status = "NONCONVERGED"
-        ok = False
-        error = f"{type(e).__name__}: {e}"
-        if hasattr(e, "trace_hash"):
-            trace_hash = str(getattr(e, "trace_hash"))
-
-    except Exception as e:
+        steps, stop_reason, trace_hash = res.steps, res.stop_reason, res.trace_hash
+        expected_cycle = case_name == "deadlock_flipflop"
+        ok = verify_trace(res.trace) and (
+            (not res.converged and steps == 64 and stop_reason == "max_steps_exceeded")
+            if expected_cycle
+            else res.converged
+        )
+        if not ok:
+            status = "ERROR"
+            error = "Unexpected convergence status or invalid trace"
+        elif expected_cycle:
+            status = "NONCONVERGED"
+    except Exception as exc:
         status = "ERROR"
-        ok = False
-        error = f"{type(e).__name__}: {e}"
-
+        error = f"{type(exc).__name__}: {exc}"
     finally:
         dt_ms = (time.perf_counter() - t0) * 1000.0
         peak_kb = tracemalloc.get_traced_memory()[1] / 1024.0
@@ -177,7 +108,7 @@ def main() -> int:
         try:
             rows.append(run_case(c))
         except Exception as e:
-            # Nunca revienta el benchmark: reporta el error en el row
+            # Include every case in the report.
             rows.append(
                 {
                     "case": c,
@@ -196,7 +127,7 @@ def main() -> int:
     print(f"WROTE: {csv_path}")
     print(f"WROTE: {md_path}")
 
-    # Si hay ERROR, devolvemos 2 para CI
+    # Expected non-convergence is a valid result.
     if any(r["status"] == "ERROR" for r in rows):
         return 2
     return 0

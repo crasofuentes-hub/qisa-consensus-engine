@@ -1,13 +1,11 @@
-# pyproject.toml — QISA Consensus Engine (reference-grade, Feb 2026)
-
 [build-system]
 requires = ["hatchling>=1.24.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "qisa-consensus-engine"
-version = "0.2.4"
-description = "Deterministic multi-perspective consensus engine with fixpoint convergence, auditability, and categorical coherence metrics."
+version = "1.0.0"
+description = "Deterministic multi-perspective consensus engine with fixpoint convergence, auditability, and numeric coherence metrics."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
@@ -33,6 +31,9 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Topic :: Security :: Cryptography",
 ]
+
+[project.scripts]
+qisa = "qisa.cli:main"
 
 [project.urls]
 Repository = "https://github.com/crasofuentes-hub/qisa-consensus-engine"
@@ -61,7 +62,7 @@ pythonpath = ["src"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-fix = true
+fix = false
 
 [tool.ruff.format]
 quote-style = "double"

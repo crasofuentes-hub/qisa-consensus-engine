@@ -29,3 +29,5 @@ class Trace:
     records: tuple[StepRecord, ...]
     output_hash: str
     trace_hash: str
+    # Included only when the final transition changed the serialized state.
+    final_state: Mapping[str, Any] | None = None

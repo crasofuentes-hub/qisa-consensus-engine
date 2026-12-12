@@ -8,7 +8,7 @@ from qisa import ConsensusConfig, run_fixpoint, trace_to_json
 
 
 def op(state: Mapping[str, Any], step: int):
-    # Operador determinista mínimo: converge rápido y produce decisiones
+    # Deterministic increment followed by two stable steps.
     x = int(state.get("x", 0))
     if x >= 3:
         new_state = dict(state)

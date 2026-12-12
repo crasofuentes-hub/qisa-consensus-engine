@@ -1,4 +1,3 @@
-# Python
 __pycache__/
 *.py[cod]
 *.pyd
@@ -6,53 +5,27 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-.venv/
+.venv*/
 venv/
-
-# Testing
 .pytest_cache/
 .coverage
+.coverage.*
+coverage.xml
+coverage-*/
 htmlcov/
-
-# OS/Editor
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Local artifacts
 _ci_artifacts/
-
-# Local venvs / hypothesis / coverage artifacts
-.venv*/
-.hypothesis/
-coverage.xml
-coverage-*/
-# Local bench outputs
-bench/results_scenario_v1.json
-
-# local editor/patch backups
+_dev/
+_backup/
 *.bak
 *.bak.*
-
-# Local dev artifacts
-_dev/
-
-<<<<<<< HEAD
-
-# tools artifacts (generated)
+*.broken.*
 tools/_artifacts/
-
-
 benchmarks/_results/
-
-=======
->>>>>>> origin/feat/v0.2.0-nonconvergence-quality
-
-# --- Local backups (do not commit) ---
-_backup/
-
-# --- Benchmark outputs (do not commit) ---
-benchmarks/_results/
-benchmarks/_results/**
-tools/_artifacts/**
+qisa-ui-*/

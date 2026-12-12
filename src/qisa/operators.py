@@ -10,11 +10,6 @@ class ConsensusOperator(Protocol):
     ) -> tuple[Mapping[str, Any], Mapping[str, Any]]: ...
 
 
-def __call__(
-    self, state: Mapping[str, Any], step: int
-) -> tuple[Mapping[str, Any], Mapping[str, Any]]: ...
-
-
 def make_perspective_operator(
     perspectives: Sequence[Perspective],
     *,
@@ -29,12 +24,9 @@ def make_perspective_operator(
     - new_state updates `state_field` toward proposal_field
     """
 
-    # Enforce deterministic ordering regardless of caller order:
-    # we evaluate each perspective once to read its id? We can't without running it.
-    # So we require each Perspective closure to have attribute 'perspective_id' for sorting.
     def _sorted_perspectives():
         def pid(p: Perspective) -> str:
-            return getattr(p, "perspective_id", p.__name__)
+            return getattr(p, "perspective_id", getattr(p, "__name__", type(p).__qualname__))
 
         return sorted(list(perspectives), key=pid)
 

@@ -1,0 +1,10 @@
+{
+  "title": "Delivery estimate",
+  "unit": "days",
+  "initial": 10,
+  "proposals": [
+    {"name": "Operations", "value": 14, "confidence": 0.91},
+    {"name": "Planning", "value": 18, "confidence": 0.78},
+    {"name": "Logistics", "value": 12, "confidence": 0.84}
+  ]
+}

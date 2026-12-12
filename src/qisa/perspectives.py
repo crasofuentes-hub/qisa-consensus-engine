@@ -73,5 +73,5 @@ def make_default_perspectives() -> list[Perspective]:
         target = _get_int(state, "target", 0)
         return Opinion("pessimist", {"x_target": target - 1}, 0.55, "Slightly below target")
 
-    # Orden fijo (importante para determinismo si alguien lo usa directo)
+    # Keep the default ordering stable for direct callers.
     return [p_optimist, p_realist, p_cautious, p_pessimist]

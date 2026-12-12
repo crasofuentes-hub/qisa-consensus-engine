@@ -33,7 +33,6 @@ def test_coherence_score_single_opinion_returns_one():
 # -------------------------
 def test_run_fixpoint_raises_on_invalid_config_values():
     import inspect
-    import pytest
 
     from qisa import ConsensusConfig, run_fixpoint
 
@@ -109,7 +108,6 @@ def test_perspective_as_mapping_includes_expected_keys():
     Cubre perspectives.py:30 (return {...} de as_mapping()) sin asumir que Perspective es instanciable.
     Buscamos un objeto real que implemente .as_mapping().
     """
-    import pytest
     import qisa.perspectives as pm
 
     # Heurística: buscar en el módulo algún símbolo instanciable que tenga método as_mapping
@@ -134,51 +132,15 @@ def test_perspective_as_mapping_includes_expected_keys():
 
 
 def test_demo_perspective_get_int_exception_path_defaults():
-    """
-    Cubre el except de _get_int en qisa.perspectives.py (lines 55-56).
-    No asumimos make_demo_perspectives(): usamos la vía pública disponible
-    para construir perspectivas y ejecutar una que lea "target" con int(...).
-    """
-    import qisa.perspectives as pm
-    import qisa.operators as om
+    from qisa.perspectives import make_default_perspectives
 
-    # Encuentra una lista/callable de perspectivas demo de forma robusta
-    # 1) Si existe make_demo_perspectives -> úsalo (por si lo agregas en el futuro)
-    if hasattr(pm, "make_demo_perspectives"):
-        ps = pm.make_demo_perspectives()  # type: ignore[attr-defined]
-    else:
-        # 2) Si existe make_demo_operator / make_demo... (cualquier factory útil)
-        #    Si no, usamos la API normal: make_perspective_operator sobre funciones p_* del módulo.
-        ps = []
-
-    # Si no obtuvimos ps, intentamos usar funciones demo p_optimist/p_pessimist si existen
-    if not ps:
-        cand = []
-        for name in ("p_optimist", "p_pessimist"):
-            if hasattr(pm, name):
-                cand.append(getattr(pm, name))
-        if not cand:
-            pytest.skip(
-                "No se encontraron perspectivas demo (p_optimist/p_pessimist) en qisa.perspectives."
-            )
-            return
-        # cand son perspectivas tipo callable(state, step)->Opinion
-        op = om.make_perspective_operator(cand, key="x_target")
-        # Forzamos int(object()) dentro de _get_int: target no convertible
-        new_state, decision = op({"target": object()}, 0)
-        assert isinstance(decision, dict)
-        assert "x_target" in decision
-        assert decision["x_target"] == 1
-        return
-
-    # Si sí hay ps, busca 'optimist' y ejecútalo
-    opt = next((x for x in ps if getattr(x, "name", "") == "optimist"), None)
-    if opt is None:
-        pytest.skip("Lista demo sin 'optimist'.")
-        return
-
-    out = opt({"target": object()}, 0)
-    assert getattr(out, "proposal")["x_target"] == 1
+    opinions = [p({"target": object()}, 0) for p in make_default_perspectives()]
+    assert {op.name: op.proposal["x_target"] for op in opinions} == {
+        "optimist": 1,
+        "realist": 0,
+        "cautious": 0,
+        "pessimist": -1,
+    }
 
 
 def test_disagreement_entropy_empty_labels_branch():

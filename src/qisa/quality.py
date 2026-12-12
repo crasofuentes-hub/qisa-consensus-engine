@@ -8,11 +8,7 @@ from .types import StepRecord, Trace
 
 
 def disagreement_entropy(decisions: Sequence[Mapping[str, Any]]) -> float:
-    """
-    Entropía (Shannon) de desacuerdo basada en una clave "choice" si existe;
-    si no existe, usa la serialización estable del dict (sorted items).
-    Retorna >= 0.0.
-    """
+    """Shannon entropy in bits, grouped by choice or sorted decision fields."""
     if not decisions:
         return 0.0
 
@@ -28,8 +24,6 @@ def disagreement_entropy(decisions: Sequence[Mapping[str, Any]]) -> float:
 
     c = Counter(labels)
     n = sum(c.values())
-    if n <= 0:
-        return 0.0
 
     h = 0.0
     for k in c:
@@ -40,7 +34,7 @@ def disagreement_entropy(decisions: Sequence[Mapping[str, Any]]) -> float:
 
 
 def numeric_variance(values: Sequence[float]) -> float:
-    """Varianza poblacional simple (determinista)."""
+    """Population variance. Empty input gives zero."""
     if not values:
         return 0.0
     n = float(len(values))
@@ -55,18 +49,7 @@ def compute_quality_metrics(
     decisions: Sequence[Mapping[str, Any]] | None = None,
     final_state: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """
-    API NORMALIZADA.
-
-    - Preferencia de fuente:
-        1) trace -> records
-        2) records
-        3) decisions (+ opcional final_state)
-
-    - Retrocompatible:
-        si lo llamas sin argumentos, devuelve {}.
-    """
-    # Retrocompatibilidad explícita: no args -> {}
+    """Compute diagnostics, using explicit decisions first and then records or trace."""
     if trace is None and records is None and decisions is None and final_state is None:
         return {}
 
@@ -79,10 +62,8 @@ def compute_quality_metrics(
     if decisions is None:
         decisions = []
 
-    # Métricas base
     ent = disagreement_entropy(decisions)
 
-    # Ejemplo: si hay números en decisions bajo x_target, medimos varianza
     x_targets: list[float] = []
     for d in decisions:
         if isinstance(d, Mapping) and "x_target" in d:
@@ -99,7 +80,6 @@ def compute_quality_metrics(
         "decision_count": int(len(decisions)),
     }
 
-    # final_state opcional: agregamos un hash/summary determinista mínimo
     if final_state is not None:
         out["final_state_keys"] = sorted([str(k) for k in final_state.keys()])
 

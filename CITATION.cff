@@ -1,8 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "QISA Consensus Engine (QCE)"
-version: 0.1.1
-doi: 10.5281/zenodo.18537546
+version: 1.0.0
 type: software
 authors:
   - family-names: "Fuentes Fernández"
@@ -10,10 +9,8 @@ authors:
 license: "MIT"
 repository-code: "https://github.com/crasofuentes-hub/qisa-consensus-engine"
 abstract: >
-  QISA (Quantum-Inspired System of AI Consensus) is a deterministic,
-  multi-perspective reasoning system that converges to stable decisions via
-  categorical consensus, adaptive tolerance, coherence metrics, and auditable
-  fixpoint verification with hashed traces.
+  Deterministic multi-perspective decision engine with bounded iteration,
+  independently checked step records and replayable numeric cases.
 keywords:
   - "AI consensus"
   - "multi-agent reasoning"

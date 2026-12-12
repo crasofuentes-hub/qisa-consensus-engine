@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from math import fsum
 from typing import Any, Mapping, Sequence
 
 from qisa.consensus import choose_consensus
@@ -27,8 +28,8 @@ def run_weighted_average(
     state_field: str,
 ) -> tuple[Mapping[str, Any], Mapping[str, Any]]:
     ops = [p(state, step) for p in perspectives]
-    total_w = sum(float(o.confidence) for o in ops) or 1.0
-    avg = sum(float(o.proposal.get(key, 0)) * float(o.confidence) for o in ops) / total_w
+    total_w = fsum(float(o.confidence) for o in ops) or 1.0
+    avg = fsum(float(o.proposal.get(key, 0)) * float(o.confidence) for o in ops) / total_w
     new_state = dict(state)
     new_state[state_field] = avg
     return new_state, {"baseline": "weighted_avg", "value": avg, "n": len(ops)}

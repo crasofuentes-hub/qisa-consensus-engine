@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -29,66 +30,46 @@ def run_fixpoint(
 ) -> FixpointResult:
     cfg = config or ConsensusConfig()
 
-    if cfg.max_steps <= 0:
-        raise ValueError("max_steps must be > 0")
-    if cfg.stable_steps_required <= 0:
-        raise ValueError("stable_steps_required must be > 0")
+    if type(cfg.max_steps) is not int or cfg.max_steps <= 0:
+        raise ValueError("max_steps must be a positive integer")
+    if type(cfg.stable_steps_required) is not int or cfg.stable_steps_required <= 0:
+        raise ValueError("stable_steps_required must be a positive integer")
+    if not isinstance(run_id, str):
+        raise TypeError("run_id must be a string")
 
-    state: Mapping[str, Any] = dict(initial_state)
+    state = deepcopy(dict(initial_state))
     input_hash = sha256_hex(state)
-
     records: list[StepRecord] = []
     stable = 0
     prev = zero_hash()
 
     for step in range(cfg.max_steps):
-        new_state, decision = operator(state, step)
-
+        # A callback may reuse mutable buffers. Never expose a stored snapshot.
+        returned_state, returned_decision = operator(deepcopy(state), step)
+        next_state = deepcopy(dict(returned_state))
+        decision = deepcopy(dict(returned_decision))
         s_hash = sha256_hex(state)
         d_hash = sha256_hex(decision)
         step_hash = hash_step(
             step=step, state_hash=s_hash, decision_hash=d_hash, prev_step_hash=prev
         )
-
-        records.append(
-            StepRecord(
-                step=step,
-                state=dict(state),
-                decision=dict(decision),
-                state_hash=s_hash,
-                decision_hash=d_hash,
-                prev_step_hash=prev,
-                step_hash=step_hash,
-            )
-        )
-
+        records.append(StepRecord(step, state, decision, s_hash, d_hash, prev, step_hash))
         prev = step_hash
-
-        if dict(new_state) == dict(state):
-            stable += 1
-        else:
-            stable = 0
-
-        state = dict(new_state)
-
+        stable = stable + 1 if next_state == state else 0
+        state = next_state
         if stable >= cfg.stable_steps_required:
-            output_hash = sha256_hex(state)
-            trace = Trace(
-                run_id=run_id,
-                input_hash=input_hash,
-                records=tuple(records),
-                output_hash=output_hash,
-                trace_hash=prev,
-            )
-            return FixpointResult(
-                converged=True,
-                steps=step + 1,
-                final_state=state,
-                trace=trace,
-                trace_hash=trace.trace_hash,
-                stop_reason="converged",
-            )
+            break
 
+    converged = stable >= cfg.stable_steps_required
+    if not converged and cfg.on_non_convergence == "raise":
+        raise NonConvergentError(
+            run_id=run_id,
+            max_steps=cfg.max_steps,
+            stable_steps_required=cfg.stable_steps_required,
+            steps=len(records),
+            last_state=state,
+            trace_hash=prev,
+        )
     output_hash = sha256_hex(state)
     trace = Trace(
         run_id=run_id,
@@ -96,32 +77,14 @@ def run_fixpoint(
         records=tuple(records),
         output_hash=output_hash,
         trace_hash=prev,
+        final_state=deepcopy(state) if output_hash != records[-1].state_hash else None,
     )
-    # non-convergent path
-    result = FixpointResult(
-        converged=False,
-        steps=cfg.max_steps,
+    return FixpointResult(
+        converged=converged,
+        steps=len(records),
         final_state=state,
         trace=trace,
-        trace_hash=trace.trace_hash,
-        stop_reason="max_steps_exceeded",
-        quality_metrics={},
+        trace_hash=prev,
+        stop_reason="converged" if converged else "max_steps_exceeded",
+        quality_metrics=None if converged else {},
     )
-
-    if cfg.on_non_convergence == "raise":
-        raise NonConvergentError(
-            run_id=run_id,
-            max_steps=cfg.max_steps,
-            stable_steps_required=cfg.stable_steps_required,
-            steps=cfg.max_steps,
-            last_state=state,
-            trace_hash=(
-                trace.trace_hash
-                if hasattr(trace, "trace_hash")
-                else (trace.records[-1].step_hash if getattr(trace, "records", None) else "")
-            ),
-            stop_reason="max_steps_exceeded",
-        )
-
-    # default: "last"
-    return result

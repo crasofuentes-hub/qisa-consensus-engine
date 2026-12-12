@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>QISA · Mesa de consenso</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
+      <symbol id="up" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 16v4h16v-4" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6" /></symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 2 3.5 6v5c0 5 5 9 8.5 11 4-2 8.5-6 8.5-11V6zM8 12l3 3 5-6" />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="12" height="13" rx="2" />
+        <path d="M15 5V3H3v13h2" />
+      </symbol>
+      <symbol id="print" viewBox="0 0 24 24">
+        <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="5.5" />
+            <path d="M18 18 32 32" stroke="#32c59c" stroke-width="6" /></svg
+          >QISA
+        </div>
+        <span class="product">Consensus Engine</span><span class="version">1.0.0</span>
+        <div class="local"><i></i> Sesión local</div>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Mesa de consenso</h1>
+          <p>Compara propuestas numéricas y comprueba cómo se tomó la decisión.</p>
+        </div>
+        <div class="actions">
+          <button id="import">
+            <svg><use href="#up" /></svg>Abrir informe
+          </button>
+          <button id="export" class="dark" disabled>
+            <svg><use href="#down" /></svg>Exportar JSON
+          </button>
+          <button
+            id="printBtn"
+            title="Imprimir o guardar PDF"
+            aria-label="Imprimir o guardar PDF"
+            disabled
+          >
+            <svg><use href="#print" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="layout">
+        <form id="editor" class="panel">
+          <div class="sectionTitle">
+            <h2>Escenario</h2>
+            <select id="preset" aria-label="Cargar ejemplo">
+              <option value="">Ejemplos</option>
+              <option value="0">Entrega</option>
+              <option value="1">Inventario</option>
+              <option value="2">Empate</option>
+            </select>
+          </div>
+          <label for="title">Decisión</label><input id="title" maxlength="100" required />
+          <div class="pair">
+            <div>
+              <label for="initial">Valor inicial</label
+              ><input
+                id="initial"
+                type="number"
+                required
+                min="-1000000000"
+                max="1000000000"
+                step="any"
+              />
+            </div>
+            <div><label for="unit">Unidad</label><input id="unit" maxlength="18" required /></div>
+          </div>
+          <div class="sectionTitle separated">
+            <h2>Perspectivas <span id="count"></span></h2>
+            <button type="button" id="add" class="link">＋ Añadir</button>
+          </div>
+          <div class="row labels">
+            <span>Nombre</span><span>Propuesta</span><span>Confianza</span>
+          </div>
+          <div id="rows"></div>
+          <p class="hint">
+            Tú asignas la confianza. QISA selecciona la propuesta con mayor confianza y mide el
+            desacuerdo por separado.
+          </p>
+          <button class="run" type="submit">
+            Calcular consenso <svg><use href="#arrow" /></svg>
+          </button>
+          <p id="message" role="status"></p>
+        </form>
+        <div class="results" id="results">
+          <div class="summary">
+            <div class="sectionTitle">
+              <div class="eyebrow">Decisión QISA</div>
+              <span id="status"></span>
+            </div>
+            <h2 id="caseTitle"></h2>
+            <div class="output"><strong id="value"></strong> <span id="units"></span></div>
+            <p id="winner"></p>
+            <div class="metrics">
+              <div>Confianza asignada<b id="confidence"></b></div>
+              <div>Rango de propuestas<b id="spread"></b></div>
+              <div>Coherencia<b id="coherence"></b></div>
+            </div>
+          </div>
+          <table id="printTable">
+            <thead>
+              <tr>
+                <th>Perspectiva</th>
+                <th>Propuesta</th>
+                <th>Confianza</th>
+              </tr>
+            </thead>
+            <tbody id="printRows"></tbody>
+          </table>
+          <div class="panel comparison">
+            <div class="sectionTitle">
+              <h2>Comparación</h2>
+              <div class="switch">
+                <button id="bySource" aria-pressed="true">Propuestas</button
+                ><button id="byMethod" aria-pressed="false">Métodos</button>
+              </div>
+            </div>
+            <div id="chart"></div>
+            <p class="hint" id="chartNote"></p>
+          </div>
+          <div class="panel audit">
+            <div class="sectionTitle">
+              <h2>
+                <svg><use href="#shield" /></svg> Registro de auditoría
+              </h2>
+              <button class="link" id="verify">Verificar y repetir</button>
+            </div>
+            <div class="digest">
+              <span>SHA-256</span><code id="hash"></code
+              ><button
+                id="copyBtn"
+                class="icon"
+                aria-label="Copiar huella"
+                title="Copiar huella completa"
+              >
+                <svg><use href="#copy" /></svg>
+              </button>
+            </div>
+            <p role="status" id="verdict"></p>
+            <details id="steps">
+              <summary>Ver pasos de la decisión</summary>
+              <div id="records"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <span>QISA · Procesamiento local</span
+        ><span
+          >Los informes incluyen las propuestas. Guarda la huella por separado para contrastarla
+          después.</span
+        >
+      </footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Verificar un informe</h2>
+      <p>Elige un JSON de QISA. Si coincide con la repetición, se cargará en la mesa.</p>
+      <label for="file">Informe JSON · máximo 1 MiB</label
+      ><input type="file" id="file" accept=".json,application/json" />
+      <label for="reference">Huella SHA-256 de una fuente independiente (opcional)</label
+      ><input id="reference" spellcheck="false" maxlength="64" />
+      <p id="error" role="alert"></p>
+      <div class="actions">
+        <button id="cancel">Cancelar</button
+        ><button id="load" class="dark">Verificar y abrir</button>
+      </div>
+    </dialog>
+  </body>
+</html>
