@@ -33,7 +33,7 @@
             <path d="M18 18 32 32" stroke="#32c59c" stroke-width="6" /></svg
           >QISA
         </div>
-        <span class="product">Consensus Engine</span><span class="version">1.0.0</span>
+        <span class="product">Consensus Engine</span><span class="version">0.3.0</span>
         <div class="local"><i></i> Sesión local</div>
       </div>
     </header>
@@ -69,6 +69,7 @@
               <option value="0">Entrega</option>
               <option value="1">Inventario</option>
               <option value="2">Empate</option>
+              <option value="3">Preferencias</option>
             </select>
           </div>
           <label for="title">Decisión</label><input id="title" maxlength="100" required />
@@ -86,18 +87,39 @@
             </div>
             <div><label for="unit">Unidad</label><input id="unit" maxlength="18" required /></div>
           </div>
+          <label for="method">Regla de decisión</label>
+          <select id="method">
+            <option value="confidence">Mayor confianza</option>
+            <option value="weighted_majority">Mayoría ponderada</option>
+            <option value="median">Mediana</option>
+            <option value="borda">Votación ordinal · Borda</option>
+          </select>
+          <div class="pair">
+            <div>
+              <label for="floor">Coherencia mínima</label
+              ><input id="floor" type="number" step="any" min="0" max="1" value="0" required />
+            </div>
+            <div>
+              <label for="target">Objetivo opcional</label
+              ><input
+                id="target"
+                type="number"
+                min="-1000000000"
+                max="1000000000"
+                step="any"
+                placeholder="Sin objetivo"
+              />
+            </div>
+          </div>
           <div class="sectionTitle separated">
             <h2>Perspectivas <span id="count"></span></h2>
             <button type="button" id="add" class="link">＋ Añadir</button>
           </div>
           <div class="row labels">
-            <span>Nombre</span><span>Propuesta</span><span>Confianza</span>
+            <span>Nombre</span><span id="proposalLabel">Propuesta</span><span>Confianza</span>
           </div>
           <div id="rows"></div>
-          <p class="hint">
-            Tú asignas la confianza. QISA selecciona la propuesta con mayor confianza y mide el
-            desacuerdo por separado.
-          </p>
+          <p class="hint" id="ruleHint"></p>
           <button class="run" type="submit">
             Calcular consenso <svg><use href="#arrow" /></svg>
           </button>
@@ -113,16 +135,21 @@
             <div class="output"><strong id="value"></strong> <span id="units"></span></div>
             <p id="winner"></p>
             <div class="metrics">
-              <div>Confianza asignada<b id="confidence"></b></div>
+              <div><span id="confidenceLabel">Confianza asignada</span><b id="confidence"></b></div>
               <div>Rango de propuestas<b id="spread"></b></div>
               <div>Coherencia<b id="coherence"></b></div>
             </div>
+          </div>
+          <div id="diagnostics" class="diagnostics" hidden>
+            <div>Desacuerdo <strong id="disagreement"></strong></div>
+            <div>Distancia al objetivo <strong id="distance"></strong></div>
+            <div>Oscilación <strong id="oscillation"></strong></div>
           </div>
           <table id="printTable">
             <thead>
               <tr>
                 <th>Perspectiva</th>
-                <th>Propuesta</th>
+                <th id="printLabel">Propuesta</th>
                 <th>Confianza</th>
               </tr>
             </thead>

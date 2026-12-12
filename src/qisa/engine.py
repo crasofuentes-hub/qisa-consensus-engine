@@ -8,6 +8,7 @@ from .traces import hash_step, sha256_hex, zero_hash
 from .types import ConsensusConfig, StepRecord, Trace
 from .errors import NonConvergentError
 from .operators import ConsensusOperator
+from .quality import trajectory_metrics
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +28,8 @@ def run_fixpoint(
     initial_state: Mapping[str, Any],
     operator: ConsensusOperator,
     config: ConsensusConfig | None = None,
+    measure: bool = False,
+    target: float | None = None,
 ) -> FixpointResult:
     cfg = config or ConsensusConfig()
 
@@ -86,5 +89,7 @@ def run_fixpoint(
         trace=trace,
         trace_hash=prev,
         stop_reason="converged" if converged else "max_steps_exceeded",
-        quality_metrics=None if converged else {},
+        quality_metrics=trajectory_metrics(trace, converged=converged, target=target)
+        if measure or target is not None
+        else (None if converged else {}),
     )

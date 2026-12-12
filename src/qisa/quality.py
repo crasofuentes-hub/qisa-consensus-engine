@@ -84,3 +84,22 @@ def compute_quality_metrics(
         out["final_state_keys"] = sorted([str(k) for k in final_state.keys()])
 
     return out
+
+
+def trajectory_metrics(
+    trace: Trace, *, converged: bool, target: float | None = None, field: str = "x"
+) -> dict[str, Any]:
+    """Measure immediate A→B→A recurrences over all adjacent transition pairs."""
+    hashes = [r.state_hash for r in trace.records] + [trace.output_hash]
+    count = sum(a == c and a != b for a, b, c in zip(hashes, hashes[1:], hashes[2:]))
+    last = trace.final_state if trace.final_state is not None else trace.records[-1].state
+    distance = None
+    if target is not None:
+        from .aggregation import number
+
+        distance = abs(number(last.get(field)) - number(target))
+    return {
+        "distance_to_target": distance,
+        "oscillation_rate": count / max(1, len(hashes) - 2),
+        "steps_to_convergence": len(trace.records) if converged else None,
+    }

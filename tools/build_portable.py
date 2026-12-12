@@ -20,7 +20,7 @@ def build():
         add("__main__.py", b"from qisa.cli import main\nraise SystemExit(main())\n")
         add("LICENSE", (ROOT / "LICENSE").read_bytes())
         for f in sorted((ROOT / "src" / "qisa").rglob("*")):
-            if f.is_file() and f.suffix in {".py", ".html", ".js", ".css"}:
+            if f.is_file() and f.suffix in {".py", ".html", ".js", ".css", ".json"}:
                 add(f.relative_to(ROOT / "src").as_posix(), f.read_bytes())
     print(path.name)
 

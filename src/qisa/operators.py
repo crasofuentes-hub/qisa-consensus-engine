@@ -57,3 +57,41 @@ def make_perspective_operator(
 # Backwards-compatible alias used by property tests and external callers.
 # This intentionally points to the canonical builder.
 deterministic_consensus_operator = make_perspective_operator
+
+
+def make_policy_operator(
+    perspectives: Sequence[Perspective],
+    *,
+    method: str,
+    min_coherence: float = 0,
+    rankings: Mapping[str, Sequence[float]] | None = None,
+    state_field: str = "x",
+) -> ConsensusOperator:
+    """Evaluate pure x_target sources on every step. Abstention preserves the full state."""
+    from copy import deepcopy
+    from .aggregation import aggregate, number
+
+    sources = tuple(perspectives)
+    ballots = deepcopy(dict(rankings)) if rankings is not None else None
+    floor = number(min_coherence, 0, 1)
+
+    def operator(state: Mapping[str, Any], step: int) -> tuple[dict, dict]:
+        opinions = [source(deepcopy(state), step) for source in sources]
+        outcome = aggregate(opinions, method=method, min_coherence=floor, rankings=ballots)
+        next_state = dict(state)
+        if not outcome.abstained:
+            next_state[state_field] = outcome.value
+        return next_state, {
+            "method": method,
+            "min_coherence": floor,
+            "rankings": ballots,
+            "opinions": [o.as_mapping() for o in sorted(opinions, key=lambda o: o.name)],
+            "proposal": {"x_target": outcome.value},
+            "chosen": outcome.source,
+            "abstained": outcome.abstained,
+            "reason": outcome.reason,
+            "coherence": outcome.coherence,
+            "disagreement": outcome.disagreement,
+        }
+
+    return operator

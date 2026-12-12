@@ -46,7 +46,7 @@ def test_routes(request_local):
     for path in ("/", "/style.css", "/app.js"):
         status, content = send(path)
         assert status == 200 and len(content) > 1000
-    assert send("/api/v1/health") == (200, {"version": "1.0.0"})
+    assert send("/api/v1/health") == (200, {"version": "0.3.0"})
     assert send("/unknown")[0] == 404
     assert send("/unknown", b"{}")[0] == 404
     status, data = send("/api/v1/run", Path("examples/delivery.json").read_bytes())

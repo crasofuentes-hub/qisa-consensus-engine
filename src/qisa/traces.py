@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import asdict, fields, is_dataclass
 from typing import Any
@@ -81,6 +82,12 @@ def trace_to_json(trace: Trace) -> dict:
     return data
 
 
+def _check_hashes(data: Mapping[str, Any], fields_to_check: set[str]) -> None:
+    for key in sorted(fields_to_check):
+        if not isinstance(data[key], str) or not re.fullmatch("[0-9a-f]{64}", data[key]):
+            raise ValueError(f"Invalid SHA-256 field {key}")
+
+
 def trace_from_json(data: Mapping[str, Any]) -> Trace:
     """Parse without coercion. Call verify_trace to check integrity."""
     required = {f.name for f in fields(Trace)} - {"final_state"}
@@ -88,13 +95,21 @@ def trace_from_json(data: Mapping[str, Any]) -> Trace:
         raise ValueError("Invalid trace fields")
     if "final_state" in data and not isinstance(data["final_state"], dict):
         raise ValueError("Expected a final state object")
-    if not isinstance(data["records"], list):
-        raise ValueError("Expected a list of records")
+    if not isinstance(data["run_id"], str):
+        raise ValueError("Expected a string run_id")
+    _check_hashes(data, {"input_hash", "output_hash", "trace_hash"})
+    if not isinstance(data["records"], list) or not data["records"]:
+        raise ValueError("Expected a nonempty list of records")
     keys = {f.name for f in fields(StepRecord)}
     records = []
-    for row in data["records"]:
+    for index, row in enumerate(data["records"]):
         if not isinstance(row, dict) or set(row) != keys:
             raise ValueError("Invalid step fields")
+        if type(row["step"]) is not int or row["step"] != index:
+            raise ValueError(f"Expected consecutive integer step {index}")
+        if not isinstance(row["state"], dict) or not isinstance(row["decision"], dict):
+            raise ValueError(f"Expected state and decision objects at step {index}")
+        _check_hashes(row, {"state_hash", "decision_hash", "step_hash", "prev_step_hash"})
         records.append(StepRecord(**row))
     return Trace(**{**data, "records": tuple(records)})
 

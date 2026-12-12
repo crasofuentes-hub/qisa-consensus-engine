@@ -13,8 +13,11 @@ from .traces import strict_loads
 
 
 def read_document(path: Path):
-    with path.open("rb") as stream:
-        data = stream.read(LIMIT + 1)
+    if path == Path("-"):
+        data = sys.stdin.buffer.read(LIMIT + 1)
+    else:
+        with path.open("rb") as stream:
+            data = stream.read(LIMIT + 1)
     if len(data) > LIMIT:
         raise ValueError("File exceeds 1 MiB")
     return strict_loads(data)

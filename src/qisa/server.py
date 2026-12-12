@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import webbrowser
+import os
+from .access import Access
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
@@ -18,8 +20,12 @@ _ASSETS = {
 }
 
 
+class LocalServer(ThreadingHTTPServer):
+    access: Access
+
+
 class Handler(BaseHTTPRequestHandler):
-    server: ThreadingHTTPServer
+    server: LocalServer
 
     def setup(self):
         super().setup()
@@ -29,9 +35,13 @@ class Handler(BaseHTTPRequestHandler):
         # Keep case names and request data out of logs.
         pass
 
-    def _reply(self, status, data, media="application/json"):
+    def _reply(self, status, data, media="application/json", *, retry=0):
         body = data if isinstance(data, bytes) else json.dumps(data, allow_nan=False).encode()
         self.send_response(status)
+        if status == 401:
+            self.send_header("WWW-Authenticate", 'Basic realm="QISA", charset="UTF-8"')
+        if retry:
+            self.send_header("Retry-After", str(retry))
         self.send_header("Content-Type", media + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -53,9 +63,26 @@ class Handler(BaseHTTPRequestHandler):
             and self.headers.get("Sec-Fetch-Site") not in ("cross-site", "same-site")
         )
 
-    def do_GET(self):
+    def _admit(self):
         if not self._allowed():
-            return self._reply(403, {"error": "LOCAL_ONLY"})
+            self._reply(403, {"error": "LOCAL_ONLY"})
+            return False
+        status, retry = self.server.access.admit(
+            self.headers.get_all("Authorization", []),
+            meter=self.command == "POST" or self.path.startswith("/api/"),
+        )
+        if status != 200:
+            self._reply(
+                status, {"error": "AUTH_REQUIRED" if status == 401 else "RATE_LIMIT"}, retry=retry
+            )
+            return False
+        return True
+
+    def do_GET(self):
+        if not self._admit():
+            return
+        if self.path == "/openapi.json":
+            return self._reply(200, files("qisa").joinpath("openapi.json").read_bytes())
         if self.path == "/api/v1/health":
             return self._reply(200, {"version": __version__})
         if self.path not in _ASSETS:
@@ -64,8 +91,8 @@ class Handler(BaseHTTPRequestHandler):
         self._reply(200, files("qisa").joinpath("web", name).read_bytes(), media)
 
     def do_POST(self):
-        if not self._allowed():
-            return self._reply(403, {"error": "LOCAL_ONLY"})
+        if not self._admit():
+            return
         if self.path not in ("/api/v1/run", "/api/v1/verify", "/api/v1/replay"):
             return self._reply(404, {"error": "NOT_FOUND"})
         if self.headers.get_content_type() != "application/json":
@@ -85,6 +112,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path.endswith("/run"):
                 result = run_case(payload)
             else:
+                references = self.headers.get_all("X-Qisa-Digest", [])
+                if len(references) > 1:
+                    raise ValueError("Ambiguous external digest")
                 result = verify_document(payload, self.headers.get("X-Qisa-Digest"))
                 if self.path.endswith("/replay"):
                     if not result["replayed"]:
@@ -95,14 +125,22 @@ class Handler(BaseHTTPRequestHandler):
         self._reply(200, result)
 
 
-def local_server(port=0):
+def local_server(port=0, *, user=None, password=None, per_minute=120):
     if not 0 <= port <= 65535:
         raise ValueError("Invalid port")
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    access = Access(user, password, per_minute)
+    server = LocalServer(("127.0.0.1", port), Handler)
+    server.access = access
+    return server
 
 
 def serve_local(port, open_browser):
-    with local_server(port) as server:
+    with local_server(
+        port,
+        user=os.environ.get("QISA_BASIC_USER"),
+        password=os.environ.get("QISA_BASIC_PASSWORD"),
+        per_minute=int(os.environ.get("QISA_REQUESTS_PER_MINUTE", "120")),
+    ) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
         print(f"QISA {__version__}  {url}   [Ctrl+C to stop]", flush=True)
         if open_browser:

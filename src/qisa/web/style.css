@@ -744,3 +744,41 @@ dialog::backdrop {
     line-height: 1.4;
   }
 }
+#method {
+  width: 100%;
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+}
+.diagnostics:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 6px;
+  padding: 13px 20px;
+  border-radius: 12px;
+  background: #e4efec;
+  color: #395653;
+  font-size: 12px;
+}
+.diagnostics strong {
+  display: block;
+  font-size: 16px;
+  color: #193e3d;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+#value {
+  font-size: clamp(34px, 4.2vw, 54px);
+}
+#method:has(option[value="borda"]:checked) ~ .row,
+#method:has(option[value="borda"]:checked) ~ #rows .row {
+  grid-template-columns: 1.3fr 1.6fr 1fr 18px;
+}
+@media print {
+  .diagnostics:not([hidden]) {
+    padding: 6px 12px;
+  }
+  #value {
+    font-size: 26px;
+  }
+}

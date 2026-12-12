@@ -1,60 +1,31 @@
-# QISA Consensus Engine: Deterministic, Auditable Multi-Perspective Consensus with Fixpoint Semantics
+# QISA Consensus Engine 0.3.0
 
-**Author:** Oscar Fuentes Fernández
+**Oscar Fuentes Fernández**
 
 ## Abstract
-We present QISA Consensus Engine, a deterministic multi-perspective consensus core designed for auditability and reproducibility. The system models consensus as a bounded fixpoint process over an explicit state, producing a tamper-evident trace via stepwise hash chaining. QISA is not an LLM and does not depend on external services. It is intended as a verifiable substrate under either LLM-based or non-LLM “perspectives”, enabling transparent decision aggregation with reproducible benchmarks.
 
-## Contributions
-1. **Deterministic fixpoint engine** with bounded convergence and explicit idempotence expectations.
-2. **Tamper-evident trace chain** enabling offline verification of recorded executions.
-3. **Trace export + verification** utilities for audit workflows.
-4. **Reproducible benchmark harness** with pinned JSON results and generated comparison tables.
+QISA combines numeric proposals or ordered alternatives using a deterministic rule. The engine records its initial state, each pre-transition state and decision, and the final output digest. Reports include enough input data to repeat the built-in rules offline. The experiments below test bounded stopping, agreement between runs and detection of changes to recorded data.
 
-## Problem statement
-Multi-agent and multi-perspective decision systems are often difficult to audit because stochasticity and hidden state changes prevent exact reproduction. QISA targets the subset of systems where deterministic replay, trace verification, and artifact-based benchmarking are non-negotiable requirements.
+## Model
 
-## Method overview
-- A consensus run iteratively applies a deterministic operator to a structured state.
-- Each step produces a record containing state hash, decision hash, and a chained step hash.
-- The run converges when the operator output is a fixpoint (or stops at max steps).
-- A verifier recomputes the hash chain to detect tampering or mismatched execution.
+A pure operator takes a state and a step index and returns the next state and a decision. QISA counts consecutive transitions whose output is equal to their input under mapping equality. It stops when this count reaches the configured window or the run exhausts its step budget. A fixed report selects one value or abstains before iteration. A selection sets the state to a constant, while abstention preserves the current state. With a stability window of two, these reports take at most three transitions.
 
-## Claims and verification mapping
-Each claim below is backed by a concrete repository artifact:
+For general operators the step budget bounds the number of completed calls. A callback can still block or raise. Observed stability does not guarantee that a step-dependent operator would remain stationary indefinitely.
 
-### C1 — Deterministic convergence (bounded)
-- Evidence: `tests/test_convergence.py`
-- Meaning: for the provided scenarios/operators, runs converge within configured max steps.
+## Verifiable claims
 
-### C2 — Idempotence at fixpoint
-- Evidence: `tests/test_idempotence.py`
-- Meaning: once converged, re-running yields identical final state and trace hash.
+| Claim | Conditions and evidence |
+|---|---|
+| Bounded stopping | The included stable operators converge. Two cycles and a drift stop at the bound. The exception policy exposes the final state. See [convergence](../tests/test_convergence.py), [non-convergence](../tests/test_nonconvergence_policy.py) and [scenarios](../tests/test_policy.py). |
+| Idempotence | Restarting the tested stationary operator at its fixed point preserves the output digest. Identical records also reproduce the chain. A different path to the same state can change the chain. See [idempotence](../tests/test_idempotence.py) and [stable restart](../tests/test_release.py). |
+| Trace consistency | The verifier recomputes state and decision hashes, predecessor links, indices and both endpoint digests. Alterations with stale hashes fail. See [integrity](../tests/test_integrity_v1.py) and [strict decoding](../tests/test_release.py). |
+| Offline replay | Changing the winner, target or case invalidates a saved report even when the report digest alone is recomputed. See [version 1](../tests/test_reports_v1.py) and [version 2](../tests/test_policy.py). |
+| Reproducibility | The suite regenerates all four historical method results and eleven adversarial outcomes. See [reference equality](../tests/test_integrity_v1.py), [schema](../tests/test_bench_artifact.py) and [adversarial regression](../tests/test_policy.py). |
 
-### C3 — Tamper-evident trace hashing
-- Evidence: `tests/test_trace_hash.py` and trace chain implementation in `src/qisa/traces.py`
-- Meaning: altering any step breaks verification via chained hashes.
+## Observations and limits
 
-### C4 — Trace verification correctness (recompute and validate)
-- Evidence: `tests/test_trace_verify.py` and verifier in `src/qisa/traces.py`
-- Meaning: verifier accepts authentic traces and rejects tampered ones.
+The [adversarial suite](../bench/adversarial_v1.json) contains four selections, four deliberate abstentions and three non-convergent trajectories stopped at 64 transitions. The two-state cycle has an immediate reversal rate of one. Both drift and the three-state cycle score zero on that metric. A zero reversal rate is insufficient to establish convergence.
 
-### C5 — Reproducible benchmark artifact schema
-- Evidence: `bench/results_scenario_v1.json` and `tests/test_bench_artifact.py`
-- Meaning: pinned results exist, are parseable, and match expected schema/keys.
+These synthetic inputs allow exact regression checks. They provide no estimate of real-world predictive accuracy. An independent trusted digest is needed to distinguish an entire replacement from the original. A bare trace cannot authenticate its author or establish the semantics of a custom transition.
 
-## Reproducibility
-Run benchmarks and generate comparisons:
-
-```bash
-python -m bench.run_bench > bench/results_scenario_v1.json
-python -m bench.make_results_table
-```
-
-## Limitations
-- QISA does not attempt to model natural-language reasoning; it provides deterministic consensus mechanics.
-- Guarantees hold for deterministic operators and scenarios included in this repository.
-
-## License
-MIT.
-
+See [reproduction instructions](../docs/reproducibility.md), [aggregation rules](../docs/theory.md) and [the verification boundary](../docs/verification.md). The software is distributed under the MIT license.

@@ -1,45 +1,38 @@
-# Quality Bar (Definition of Done)
+# Quality bar for QISA 0.3.0
 
-This document defines what “reference-grade” means for this repository.
-If all items below are satisfied, the project is considered **complete at the current scope** (not infinite).
+The checks below distinguish observed local results from external release gates. Follow [the reproduction instructions](reproducibility.md) for the commands and [the technical note](../paper/PAPER.md) for the limits of each claim.
 
-## A. Engineering gates (must always be green)
-- [ ] CI passes on Windows + Linux for Python 3.11 and 3.12.
-- [ ] `python -m ruff check .` passes.
-- [ ] `python -m ruff format .` produces no changes after formatting.
-- [ ] `python -m pytest` passes locally and in CI.
+## Engineering
 
-## B. Determinism & fixpoint guarantees (scope-limited to included scenarios/operators)
-- [ ] Convergence tests exist and pass (bounded fixpoint iteration).
-- [ ] Idempotence tests exist and pass (re-run at fixpoint yields same output and trace hash).
+- [x] Ruff lint and formatting checks across the tree. Mypy checks the Python package.
+- [x] Linux on Python 3.11, 3.12 and 3.13. Each interpreter passed 121 tests with 100% statement coverage of the measured Python package. The gate is 95%.
+- [x] Chromium on Linux. Validate imports, independent digest comparison, altered file rejection, all four methods, narrow layouts and PDF printing with [check_workbench.py](../tools/check_workbench.py).
+- [x] Exercise Basic authentication and request limits on IPv4 loopback and validate the [OpenAPI 3.1 document](../src/qisa/openapi.json). See [service tests](../tests/test_service.py).
+- [x] Run the [standalone Node.js connector check](../integrations/check.mjs) against a wheel installed in an isolated environment.
 
-## C. Auditability guarantees
-- [ ] Trace export exists and is usable (JSON serialization).
-- [ ] Trace verification exists and detects tampering (hash chain recomputation).
-- [ ] Tests cover trace hashing and trace verification.
+## Computation and audit
 
-## D. Reproducibility artifacts
-- [ ] Pinned benchmark artifact exists: `bench/results_scenario_v1.json`.
-- [ ] A test validates the pinned artifact schema keys.
-- [ ] Comparison table is generated from artifacts (not hand-written claims).
+- [x] Bounded iteration, convergence and explicit termination policies. See [convergence](../tests/test_convergence.py) and [non-convergence](../tests/test_nonconvergence_policy.py).
+- [x] Stable restart preserves output in the tested examples. Identical records reproduce the step chain. See [idempotence](../tests/test_idempotence.py) and [release checks](../tests/test_release.py).
+- [x] Trace export, state and decision hash recomputation, chain validation, strict JSON decoding and malformed step rejection. See [integrity](../tests/test_integrity_v1.py) and [release checks](../tests/test_release.py).
+- [x] Offline reproduction with a trusted reference and negative cases in [report tests](../tests/test_reports_v1.py). Verify both report formats in [policy tests](../tests/test_policy.py).
+- [x] Regenerate the full [historical fixture](../bench/results_scenario_v1.json), validate its schema and generate the comparison table. See [schema checks](../tests/test_bench_artifact.py).
+- [x] Regenerate [eleven adversarial outcomes](../bench/adversarial_v1.json) including two cycles, drift and four abstentions. Compare JSON, CSV and Markdown across runs.
 
-## E. Documentation minimum (reference-grade)
-- [ ] README contains install, quickstart, audit demo, and benchmarks.
-- [ ] `docs/reproducibility.md` exists (auditor-grade steps).
-- [ ] `docs/comparisons.md` exists (baselines, metrics, failure cases, structural differences).
-- [ ] `paper/PAPER.md` exists and maps claims to verification artifacts.
-- [ ] `CHANGELOG.md` exists and tracks releases.
+## Documentation and packaging
 
-## F. Release hygiene
-- [ ] A Git tag exists for the reference release (`v0.1.0`).
-- [ ] GitHub Release exists with notes (`RELEASE_NOTES_v0.1.0.md`).
+- [x] Installation, offline audit, [contract](api.md), [baselines and failure cases](comparisons.md), reproducibility, evidence and [changelog](../CHANGELOG.md).
+- [x] Source, package, citation, Zenodo metadata, OpenAPI, workbench and CLI agree on 0.3.0.
+- [x] Check both distributions with Twine. Install the wheel in isolation, rebuild from the source archive and verify the portable application.
 
-## What is explicitly out of scope (so it does not become infinite)
-- LLM model training or evaluation
-- Probabilistic / stochastic consensus methods
-- External service dependencies
-- Proving properties for all possible operators (only the operators/scenarios shipped here)
+## External verification still required
 
-## Upgrade policy
-Future work should be added via new versions and must not weaken items A–F.
+- [ ] Native Windows validation of the launcher and workbench.
+- [ ] Hosted CI on Linux and Windows for Python 3.11 and 3.12 for this revision.
+- [ ] Hosted CI artifact upload of benchmark CSV and Markdown.
+- [ ] Remote Git tag v0.3.0 resolves to the reviewed commit.
+- [ ] GitHub Release for v0.3.0 with verified downloadable files.
+- [ ] Published PyPI 0.3.0 hashes match the reviewed distributions.
+- [ ] Zenodo version record and DOI identify the 0.3.0 software archive.
 
+Local checks establish the tested behavior only. They do not certify remote publication, platform compatibility beyond those tests, predictive accuracy or arbitrary user-supplied operators.

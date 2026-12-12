@@ -1,0 +1,15 @@
+{
+  "title": "Preferred start time",
+  "unit": "hour",
+  "initial": 8,
+  "proposals": [
+    {"name": "A", "value": 10, "confidence": 0.8},
+    {"name": "B", "value": 12, "confidence": 0.75},
+    {"name": "C", "value": 14, "confidence": 0.6}
+  ],
+  "policy": {
+    "method": "borda",
+    "rankings": {"A": [10, 12, 14], "B": [12, 10, 14], "C": [14, 12, 10]},
+    "target": 13
+  }
+}

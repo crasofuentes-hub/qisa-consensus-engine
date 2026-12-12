@@ -74,6 +74,27 @@ with sync_playwright() as pl:
         print_background=True,
         margin={"left": "12mm", "right": "12mm", "top": "12mm", "bottom": "12mm"},
     )
+    p.select_option("#method", "weighted_majority")
+    p.click(".run")
+    expect(p.locator("#value")).to_have_text("Abstención")
+    p.select_option("#method", "median")
+    p.fill("#target", "17")
+    p.click(".run")
+    expect(p.locator("#distance")).to_have_text("3")
+    p.fill("#floor", "0.9")
+    p.click(".run")
+    expect(p.locator("#winner")).to_contain_text("inferior")
+    p.select_option("#preset", "3")
+    expect(p.locator("#value")).to_have_text("12")
+    p.click("#verify")
+    expect(p.locator("#verdict")).to_contain_text("exacta")
+    with p.expect_download() as ordinal:
+        p.click("#export")
+    ordinal_bytes = ordinal.value.path().read_bytes()
+    p.click("#import")
+    load(ordinal_bytes)
+    expect(p.locator("#method")).to_have_value("borda")
+    expect(p.locator("#verdict")).to_contain_text("Sin huella")
     assert failed == [(p.url + "api/v1/replay", 422)], failed
     assert not errors, errors
     print(b.version, "UI OK", digest)

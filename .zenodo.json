@@ -2,7 +2,7 @@
   "title": "QISA Consensus Engine (QCE)",
   "description": "Deterministic, auditable consensus engine based on fixpoint semantics, tamper-evident trace hashing, and reproducible benchmarks.",
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "0.3.0",
   "creators": [
     {
       "name": "Fuentes Fernández, Oscar",

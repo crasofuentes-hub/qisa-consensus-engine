@@ -33,14 +33,46 @@ const presets = [
       ["Región centro", 1, 72],
     ],
   ],
+  [
+    "Preferencia de horario",
+    "h",
+    8,
+    [
+      ["Operaciones", 10, 80],
+      ["Diseño", 12, 75],
+      ["Ventas", 14, 60],
+    ],
+  ],
 ];
+const methods = {
+  confidence: "Mayor confianza",
+  median: "Mediana",
+  weighted_majority: "Mayoría ponderada",
+  borda: "Borda",
+};
+const reasons = {
+  no_majority: "Ninguna opción supera la mitad del peso.",
+  ordinal_tie: "Empate en el primer puesto.",
+  below_threshold: "Coherencia inferior al mínimo exigido.",
+};
+const rules = {
+  confidence:
+    "Gana la propuesta con mayor confianza. El identificador estable resuelve los empates.",
+  median:
+    "La mediana da el mismo peso a cada perspectiva. Con un número par usa la media de los dos valores centrales.",
+  weighted_majority:
+    "Las propuestas iguales suman su confianza. Sin más del 50 % del peso, QISA se abstiene.",
+  borda:
+    "Ordena las mismas opciones de mayor a menor preferencia con comas. Cada fila es un voto. El empate final implica abstención. Prueba el ejemplo Preferencias.",
+};
 const numberFormat = new Intl.NumberFormat("es-MX", { maximumSignificantDigits: 10 });
 const fmt = (n) => numberFormat.format(n);
 const pct = (n) => fmt(n * 100) + " %";
 const say = (id, value) => {
   el(id).textContent = value;
 };
-let report,
+let activeDomain,
+  report,
   raw,
   revision = 0,
   showMethods = false;
@@ -75,6 +107,21 @@ function refreshRows() {
   });
 }
 
+function refreshPolicy() {
+  const ordinal = el("method").value === "borda";
+  say(
+    "ruleHint",
+    rules[el("method").value] + (activeDomain ? " Perfil de entrada · " + activeDomain + "." : ""),
+  );
+  say("proposalLabel", ordinal ? "Orden" : "Propuesta");
+  for (const row of el("rows").children) {
+    const box = row.children[1];
+    const value = box.value;
+    box.type = ordinal ? "text" : "number";
+    if (!ordinal) box.value = value.split(",")[0].trim();
+    box.placeholder = ordinal ? "10, 12, 14" : "";
+  }
+}
 function addRow([name, value, confidence]) {
   const row = document.createElement("div");
   row.className = "row";
@@ -89,24 +136,45 @@ function addRow([name, value, confidence]) {
     changed();
   };
   el("rows").append(row);
+  refreshPolicy();
   refreshRows();
   return row;
 }
 
-function setCase([title, unit, initial, rows]) {
+function setCase([title, unit, initial, rows], policy = {}) {
+  activeDomain = policy.domain;
+  el("method").value = policy.method || "confidence";
+  el("floor").value = policy.min_coherence ?? 0;
+  el("target").value = policy.target ?? "";
   el("title").value = title;
   el("unit").value = unit;
   el("initial").value = initial;
   el("rows").replaceChildren();
   rows.forEach(addRow);
+  if (policy.rankings) {
+    [...el("rows").children].forEach((row) => {
+      row.children[1].value = policy.rankings[row.children[0].value].join(", ");
+    });
+  }
 }
 
 function readCase() {
+  const policy = { method: el("method").value, min_coherence: el("floor").valueAsNumber };
+  if (activeDomain) policy.domain = activeDomain;
+  if (el("target").value !== "") policy.target = el("target").valueAsNumber;
+  if (policy.method === "borda") policy.rankings = Object.create(null);
   const proposals = [...el("rows").children].map((row) => {
     const [name, value, confidence] = row.querySelectorAll("input");
+    let proposal = value.valueAsNumber;
+    if (policy.rankings) {
+      const order = value.value.split(",").map((n) => (n.trim() ? Number(n) : NaN));
+      if (!order.every(Number.isFinite)) throw new Error("422");
+      policy.rankings[name.value.trim()] = order;
+      proposal = order[0];
+    }
     return {
       name: name.value.trim(),
-      value: value.valueAsNumber,
+      value: proposal,
       confidence: confidence.valueAsNumber / 100,
     };
   });
@@ -115,6 +183,7 @@ function readCase() {
     unit: el("unit").value.trim(),
     initial: el("initial").valueAsNumber,
     proposals,
+    policy,
   };
 }
 
@@ -150,6 +219,12 @@ function draw() {
       showMethods && !selected && Math.abs(val) >= 0.01
         ? val.toLocaleString("es-MX", { maximumFractionDigits: 3 })
         : fmt(val);
+    if (val === null) {
+      number.textContent = "—";
+      row.append(labelNode, document.createElement("span"), number);
+      el("chart").append(row);
+      return;
+    }
     number.title = String(val);
     const bar = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     bar.setAttribute("viewBox", "0 0 100 10");
@@ -180,9 +255,11 @@ function draw() {
   el("byMethod").setAttribute("aria-pressed", String(showMethods));
   say(
     "chartNote",
-    showMethods
-      ? "La media usa la confianza como peso. La mediana usa el orden de los valores."
-      : "La coherencia baja cuando aumenta la distancia entre propuestas. Depende de la unidad y no mide la probabilidad de acierto.",
+    r.method === "borda"
+      ? "El gráfico compara primeras preferencias. Borda suma puntos según el orden de cada voto. El desacuerdo mide pares de opciones invertidos entre votantes."
+      : showMethods
+        ? "La media usa la confianza como peso. La mediana usa el orden de los valores."
+        : "La coherencia baja cuando aumenta la distancia entre propuestas. Depende de la unidad y no mide la probabilidad de acierto.",
   );
 }
 
@@ -190,15 +267,42 @@ function display(text, verified = "") {
   raw = text;
   report = JSON.parse(text);
   const r = report.result;
-  say("status", "✓ Convergió en " + r.steps + " pasos");
+  const method = r.method || "confidence";
+  const metrics = r.quality_metrics;
+  say("status", (r.abstained ? "Sin decisión" : "✓ Convergió") + " en " + r.steps + " pasos");
   say("caseTitle", report.case.title);
-  say("value", fmt(r.value));
-  say("units", report.case.unit);
+  say("value", r.abstained ? "Abstención" : fmt(r.value));
+  say("units", r.abstained ? "" : report.case.unit);
   say(
     "winner",
-    (r.tied ? "Desempate por identificador estable · " : "Mayor confianza · ") + r.winner,
+    r.abstained
+      ? methods[method] + " · " + reasons[r.reason]
+      : (r.tied ? "Desempate por identificador estable" : methods[method]) +
+          (r.winner ? " · " + r.winner : ""),
   );
-  say("confidence", pct(r.confidence));
+  say(
+    "confidenceLabel",
+    method === "weighted_majority"
+      ? "Mayor peso"
+      : r.confidence === null
+        ? "Perspectivas"
+        : "Confianza asignada",
+  );
+  say(
+    "confidence",
+    r.confidence === null
+      ? method === "weighted_majority"
+        ? "—"
+        : report.case.proposals.length
+      : pct(r.confidence),
+  );
+  el("diagnostics").hidden = !metrics;
+  if (metrics) {
+    say("disagreement", fmt(metrics.disagreement));
+    say("distance", metrics.distance_to_target === null ? "—" : fmt(metrics.distance_to_target));
+    say("oscillation", pct(metrics.oscillation_rate));
+  }
+  say("printLabel", method === "borda" ? "Orden" : "Propuesta");
   say("spread", fmt(r.spread));
   say("coherence", fmt(r.coherence));
   say("hash", report.digest);
@@ -206,7 +310,11 @@ function display(text, verified = "") {
   el("printRows").replaceChildren();
   for (const item of report.case.proposals) {
     const row = el("printRows").insertRow();
-    for (const v of [item.name, fmt(item.value), pct(item.confidence)])
+    for (const v of [
+      item.name,
+      report.case.policy?.rankings?.[item.name]?.join(" › ") ?? fmt(item.value),
+      pct(item.confidence),
+    ])
       row.insertCell().textContent = v;
   }
   el("records").replaceChildren();
@@ -219,9 +327,9 @@ function display(text, verified = "") {
       " · " +
       fmt(step.state.x) +
       " → " +
-      fmt(step.decision.proposal.x_target) +
+      (r.abstained ? "Sin cambio" : fmt(step.decision.proposal.x_target)) +
       " · " +
-      step.decision.chosen;
+      (r.method && r.method !== "confidence" ? methods[r.method] : step.decision.chosen);
     hash.textContent = step.step_hash;
     row.append(hash);
     el("records").append(row);
@@ -251,15 +359,23 @@ async function run() {
     changed();
     say(
       "message",
-      error.message === "422"
-        ? "Revisa los nombres únicos, los valores y la confianza. Al menos una confianza debe ser positiva."
-        : "No se pudo conectar con el motor local. Comprueba que sigue abierto.",
+      error.message === "429"
+        ? "Límite local alcanzado. Espera un minuto antes de volver a intentarlo."
+        : error.message === "422"
+          ? el("method").value === "borda"
+            ? "Usa listas completas sin repeticiones, con las mismas opciones en todas las filas."
+            : "Revisa los nombres únicos, los valores y la confianza. Al menos una confianza debe ser positiva."
+          : "No se pudo conectar con el motor local. Comprueba que sigue abierto.",
     );
   }
 }
 
 el("editor").oninput = (e) => {
   if (e.target.id !== "preset") changed();
+};
+el("method").onchange = () => {
+  refreshPolicy();
+  changed();
 };
 el("editor").onsubmit = (e) => {
   e.preventDefault();
@@ -271,7 +387,15 @@ el("add").onclick = () => {
 };
 el("preset").onchange = (e) => {
   if (!e.target.value) return;
-  setCase(presets[+e.target.value]);
+  setCase(
+    presets[+e.target.value],
+    e.target.value === "3"
+      ? {
+          method: "borda",
+          rankings: { Operaciones: [10, 12, 14], Diseño: [12, 10, 14], Ventas: [14, 12, 10] },
+        }
+      : {},
+  );
   e.target.value = "";
   changed();
   run();
@@ -344,12 +468,15 @@ el("load").onclick = async () => {
     if (!el("dialog").open) return;
     const c = JSON.parse(text).case;
     revision++;
-    setCase([
-      c.title,
-      c.unit,
-      c.initial,
-      c.proposals.map((p) => [p.name, p.value, Number((p.confidence * 100).toPrecision(15))]),
-    ]);
+    setCase(
+      [
+        c.title,
+        c.unit,
+        c.initial,
+        c.proposals.map((p) => [p.name, p.value, Number((p.confidence * 100).toPrecision(15))]),
+      ],
+      c.policy,
+    );
     display(
       text,
       expected

@@ -16,10 +16,29 @@ python tools/build_portable.py
 python -m hatchling build
 ```
 
-The optional type check uses `python -m mypy --check-untyped-defs --python-version 3.11 src/qisa` with mypy installed separately. Statement coverage concerns measured Python lines. It excludes the browser, operating system and model providers.
+Run the tests under Python 3.11, 3.12 and 3.13 independently. Use `python -m mypy --check-untyped-defs --python-version 3.11 src/qisa` with mypy installed separately. Statement coverage concerns measured Python lines. It excludes the browser, operating system and model providers.
 
-The regression test compares all four reference results including every step. The stress script exercises equal-confidence proposals, a true two-state cycle and widely spaced proposals. A cycle stopped after 64 steps must be reported as NONCONVERGED. Elapsed time and memory are observations and can vary.
+## Reference data
 
-Use the browser to change a proposal, recalculate, switch methods, download a report and load it with an independent digest. Check that an edited report fails. Inspect both the narrow and wide layouts and print a Letter page. Repeat on a native Windows installation before distribution there.
+The suite compares all four historical results including every step against `bench/results_scenario_v1.json`. It checks each adversarial row against `bench/adversarial_v1.json`. The runner writes JSON, CSV and Markdown under `benchmarks/_results`. Keep the pinned inputs unchanged during checks. Only the CSV and Markdown paths are configured for hosted artifact upload. No hosted execution is needed for local checks.
 
-For optional browser automation install Playwright and its Chromium browser in a separate test environment. Start the workbench, then run `python tools/check_workbench.py http://127.0.0.1:8765/` with the port printed by the server. QISA_CHROMIUM can select an installed Chromium binary. The script writes a fresh local test folder with the desktop and mobile views, downloaded JSON and printed PDF.
+Expect eleven cases with four selections, four abstentions, two cycles and one drift. The last three stop at 64 steps and carry NONCONVERGED. Repeated local runs should produce identical files. The profiling interface run_case also records time and peak memory in a separate profile.csv. Exclude that machine-dependent file from comparisons.
+
+## Package and connector
+
+Check distribution metadata with `python -m twine check --strict dist/*.whl dist/*.tar.gz` and the API with `python -m openapi_spec_validator src/qisa/openapi.json`. These optional checks require Twine and openapi-spec-validator separately. In a second, clean environment, install the built wheel and run the following from the checkout.
+
+```sh
+python -I -m qisa --version
+node integrations/check.mjs python
+python -I -S dist/QISA.pyz run examples/ordinal.json -o ordinal.json
+python -I -S dist/QISA.pyz verify ordinal.json
+```
+
+The connector test runs a local interpreter, verifies a reference digest, compares replay bytes, rejects a changed document and checks abstention. Use the full path to the second environment's Python if needed. To compare builds, extract the source distribution to a fresh directory, repeat the Hatchling and portable builds with identical tooling and compare SHA-256 checksums.
+
+## Browser
+
+Start the local workbench with `python -m qisa serve --port 8765`. Open the printed URL. Edit a proposal and calculate, switch methods, download a report and load it with an independent digest. Check that an edited report fails. Inspect narrow and wide layouts and print a Letter page. Repeat on native Windows before claiming validation there.
+
+For optional automation install Playwright and Chromium in a separate test environment. Run `python tools/check_workbench.py http://127.0.0.1:8765/` against the running server. The environment variable QISA_CHROMIUM can select an installed Chromium binary. The script writes a fresh test folder with desktop and mobile views, downloaded JSON and a printed PDF.

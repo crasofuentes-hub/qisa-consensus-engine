@@ -6,6 +6,7 @@ from math import fsum, isfinite
 from statistics import median
 from typing import Any
 
+from .aggregation import aggregate, number
 from .consensus import choose_consensus
 from .engine import run_fixpoint
 from .perspectives import Opinion
@@ -13,6 +14,7 @@ from .traces import canonical_json_bytes, sha256_hex, trace_from_json, trace_to_
 from .types import ConsensusConfig
 
 FORMAT = "qisa.report/1"
+POLICY_FORMAT = "qisa.report/2"
 LIMIT = 1_048_576
 
 
@@ -65,7 +67,9 @@ def _case(case: dict) -> dict:
 
 
 def run_case(case: dict) -> dict:
-    """Use the original QISA selection rule. Compare alternatives without changing the winner."""
+    """Keep report/1 for legacy cases. Explicit policies produce report/2."""
+    if isinstance(case, dict) and "policy" in case:
+        return _policy_report(case)
     case = _case(case)
     opinions = [
         Opinion(p["name"], {"x_target": p["value"]}, p["confidence"]) for p in case["proposals"]
@@ -117,7 +121,11 @@ def verify_document(data: Any, expected: str | None = None) -> dict:
         raise ValueError("Expected a JSON object")
     report = "format" in data
     if report:
-        if data["format"] != FORMAT or "case" not in data or "trace" not in data:
+        if (
+            data["format"] not in (FORMAT, POLICY_FORMAT)
+            or "case" not in data
+            or "trace" not in data
+        ):
             raise ValueError("Unknown or incomplete report")
         regenerated = run_case(data["case"])
         if canonical_json_bytes(data) != canonical_json_bytes(regenerated):
@@ -137,3 +145,105 @@ def verify_document(data: Any, expected: str | None = None) -> dict:
         "pinned": expected is not None,
         "steps": len(trace.records),
     }
+
+
+def _policy_report(data: dict) -> dict:
+    case = _case({k: v for k, v in data.items() if k != "policy"})
+    policy = data["policy"]
+    if (
+        not isinstance(policy, dict)
+        or "method" not in policy
+        or set(policy)
+        - {"method", "min_coherence", "target", "rankings", "prompt_sha256", "domain"}
+    ):
+        raise ValueError("Invalid policy fields")
+    method = policy["method"]
+    normalized = {"method": method, "min_coherence": number(policy.get("min_coherence", 0), 0, 1)}
+    if "domain" in policy:
+        from .profiles import make_perspective, parse_domain
+
+        if not isinstance(policy["domain"], str):
+            raise ValueError("Expected a named domain")
+        for row in case["proposals"]:
+            make_perspective(**row, domain=parse_domain(policy["domain"]))
+        normalized["domain"] = policy["domain"]
+    if "target" in policy:
+        normalized["target"] = number(policy["target"])
+    if "prompt_sha256" in policy:
+        import re
+
+        digest = policy["prompt_sha256"]
+        if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+            raise ValueError("Invalid prompt digest")
+        normalized["prompt_sha256"] = digest
+    opinions = [
+        Opinion(p["name"], {"x_target": p["value"]}, p["confidence"]) for p in case["proposals"]
+    ]
+    if "rankings" in policy and method != "borda":
+        raise ValueError("Only ordinal votes can carry rankings")
+    outcome = aggregate(
+        opinions,
+        method=method,
+        min_coherence=normalized["min_coherence"],
+        rankings=policy.get("rankings"),
+    )
+    if method == "borda":
+        normalized["rankings"] = {
+            o.name: [number(v) for v in policy["rankings"][o.name]] for o in opinions
+        }
+        if "domain" in policy:
+            # A consensus can select an alternative that was nobody's first choice.
+            for alternative in normalized["rankings"][opinions[0].name]:
+                make_perspective(
+                    "alternative", alternative, 1, domain=parse_domain(policy["domain"])
+                )
+    case["policy"] = normalized
+    values = [o.values["x_target"] for o in opinions]
+    weighted = fsum(o.confidence * v for o, v in zip(opinions, values)) / fsum(
+        o.confidence for o in opinions
+    )
+    choice = outcome.source or method
+    case_hash = sha256_hex(case)
+
+    def transition(state, step):
+        value = state["x"] if outcome.abstained else outcome.value
+        return {"x": value}, {
+            "chosen": choice,
+            "proposal": {"x_target": outcome.value},
+            "case_hash": case_hash,
+            "abstained": outcome.abstained,
+            "reason": outcome.reason,
+            "coherence": outcome.coherence,
+        }
+
+    result = run_fixpoint(
+        run_id=case["title"],
+        initial_state={"x": case["initial"]},
+        operator=transition,
+        config=ConsensusConfig(max_steps=4),
+        measure=True,
+        target=None if outcome.abstained else normalized.get("target"),
+    )
+    metrics = {**(result.quality_metrics or {}), "disagreement": outcome.disagreement}
+    report = {
+        "format": POLICY_FORMAT,
+        "case": case,
+        "trace": trace_to_json(result.trace),
+        "result": {
+            "method": method,
+            "value": outcome.value,
+            "winner": outcome.source,
+            "abstained": outcome.abstained,
+            "reason": outcome.reason,
+            "confidence": outcome.support,
+            "tied": outcome.tied,
+            "coherence": outcome.coherence,
+            "spread": max(values) - min(values),
+            "weighted_mean": weighted,
+            "median": median(values),
+            "steps": result.steps,
+            "converged": result.converged,
+            "quality_metrics": metrics,
+        },
+    }
+    return {**report, "digest": sha256_hex(report)}

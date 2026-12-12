@@ -1,0 +1,10 @@
+{
+  "title": "Conflicting estimates",
+  "unit": "days",
+  "initial": 7,
+  "proposals": [
+    {"name": "A", "value": 8, "confidence": 0.99},
+    {"name": "B", "value": 38, "confidence": 0.9}
+  ],
+  "policy": {"method": "median", "min_coherence": 0.5, "target": 10}
+}
